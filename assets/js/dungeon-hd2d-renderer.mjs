@@ -109,12 +109,20 @@ in vec2 vUv;
 uniform float uAlpha;
 out vec4 fragColor;
 void main(){
- float p1=smoothstep(0.46,0.0,length((vUv-vec2(0.28,0.68))*vec2(1.15,2.2)));
- float p2=smoothstep(0.48,0.0,length((vUv-vec2(0.72,0.70))*vec2(1.12,2.1)));
- float p3=smoothstep(0.44,0.0,length((vUv-vec2(0.50,0.78))*vec2(1.08,2.4)));
- float a=max(p1,max(p2,p3))*uAlpha;
+ float p1=smoothstep(0.42,0.0,length((vUv-vec2(0.18,0.72))*vec2(1.45,2.25)));
+ float p2=smoothstep(0.46,0.0,length((vUv-vec2(0.36,0.62))*vec2(1.22,1.95)));
+ float p3=smoothstep(0.48,0.0,length((vUv-vec2(0.52,0.72))*vec2(1.12,2.05)));
+ float p4=smoothstep(0.46,0.0,length((vUv-vec2(0.68,0.64))*vec2(1.25,2.0)));
+ float p5=smoothstep(0.40,0.0,length((vUv-vec2(0.84,0.73))*vec2(1.48,2.25)));
+ float core=max(p3,max(p2,p4));
+ float outer=max(p1,p5);
+ float a=clamp(max(core,outer)*uAlpha,0.0,1.0);
  if(a<0.005)discard;
- vec3 col=mix(vec3(0.66,0.52,0.42),vec3(0.86,0.75,0.56),p3);
+ vec3 warm=vec3(0.76,0.62,0.46);
+ vec3 crest=vec3(0.92,0.82,0.64);
+ vec3 shadow=vec3(0.60,0.47,0.36);
+ vec3 col=mix(shadow,warm,smoothstep(0.15,0.65,core));
+ col=mix(col,crest,smoothstep(0.45,0.95,p3*0.85+p2*0.4+p4*0.4));
  fragColor=vec4(col,a);
 }`;
 
@@ -228,7 +236,7 @@ function computeSpriteScale(meta,cfg){
  return Math.min(base,maxH/bh,maxW/bw);
 }
 
-function computeCharacterMotion(side,cue,elapsedMs,reducedMotion){
+function computeCharacterMotion(side,cue,elapsedMs,reducedMotion,lungePx=96){
  let tx=0,ty=0,scaleX=1,scaleY=1,rotDeg=0,brightness=1,grayscale=0,opacity=1,shadowScale=1,shadowAlpha=1;
  if(reducedMotion||!cue)return {tx,ty,scaleX,scaleY,rotDeg,brightness,grayscale,opacity,shadowScale,shadowAlpha};
  const t=Math.max(0,elapsedMs-cue.startMs);
@@ -238,20 +246,23 @@ function computeCharacterMotion(side,cue,elapsedMs,reducedMotion){
   const dur=440;
   if(t<dur){
    const p=t/dur;
+   const back=-0.25*lungePx*sign;
+   const fwd=lungePx*sign;
+   const recoil=-0.15*lungePx*sign;
    if(p<0.2){
     const k=p/0.2;
-    tx=lerp(0,-8*sign,k);scaleX=scaleY=lerp(1,0.97,k);rotDeg=lerp(0,-2*sign,k);
+    tx=lerp(0,back,k);scaleX=scaleY=lerp(1,0.97,k);rotDeg=lerp(0,-2*sign,k);
    }else if(p<0.46){
     const k=(p-0.2)/0.26;
-    tx=lerp(-8*sign,34*sign,k);scaleX=scaleY=lerp(0.97,1.1,k);rotDeg=lerp(-2*sign,4*sign,k);brightness=lerp(1,1.6,k);
+    tx=lerp(back,fwd,k);scaleX=scaleY=lerp(0.97,1.1,k);rotDeg=lerp(-2*sign,4*sign,k);brightness=lerp(1,1.6,k);
    }else if(p<0.55){
-    tx=34*sign;scaleX=scaleY=1.1;rotDeg=4*sign;brightness=1.6;
+    tx=fwd;scaleX=scaleY=1.1;rotDeg=4*sign;brightness=1.6;
    }else if(p<0.73){
     const k=(p-0.55)/0.18;
-    tx=lerp(34*sign,-5*sign,k);scaleX=scaleY=lerp(1.1,0.99,k);rotDeg=lerp(4*sign,-1*sign,k);brightness=lerp(1.6,1.0,k);
+    tx=lerp(fwd,recoil,k);scaleX=scaleY=lerp(1.1,0.99,k);rotDeg=lerp(4*sign,-1*sign,k);brightness=lerp(1.6,1.0,k);
    }else{
     const k=(p-0.73)/0.27;
-    tx=lerp(-5*sign,0,k);scaleX=scaleY=lerp(0.99,1,k);rotDeg=lerp(-1*sign,0,k);
+    tx=lerp(recoil,0,k);scaleX=scaleY=lerp(0.99,1,k);rotDeg=lerp(-1*sign,0,k);
    }
   }
  }else if(cue.kind==='impact'){
@@ -287,49 +298,58 @@ function computeCharacterMotion(side,cue,elapsedMs,reducedMotion){
    brightness=p<0.45?lerp(1,0.72,p/0.45):lerp(0.72,1,(p-0.45)/0.55);
   }
  }else if(cue.kind==='enter-normal'){
-  const dur=280;
+  if(cue.pendingTexture)return {tx:520,ty:-240,scaleX:0.84,scaleY:1.10,rotDeg:8,brightness:1,grayscale:0,opacity:0,shadowScale:0.40,shadowAlpha:0};
+  const dur=cue.duration||380;
   if(t<dur){
    const p=t/dur;
-   if(p<0.25){
-    const k=p/0.25;
-    opacity=k;tx=lerp(48,10,k);ty=lerp(-72,-27,k);scaleX=lerp(0.78,0.98,k);scaleY=lerp(0.78,1.02,k);
-   }else if(p<0.42){
-    const k=(p-0.25)/0.17;
-    tx=lerp(10,0,k);ty=lerp(-27,0,k);scaleX=lerp(0.98,1.025,k);scaleY=lerp(1.02,0.92,k);
-   }else if(p<0.59){
-    const k=(p-0.42)/0.17;
-    ty=lerp(0,-2,k);scaleX=lerp(1.025,0.995,k);scaleY=lerp(0.92,1.015,k);
-   }else if(p<0.77){
-    const k=(p-0.59)/0.18;
-    ty=lerp(-2,0,k);scaleX=lerp(0.995,1.005,k);scaleY=lerp(1.015,0.995,k);
+   if(p<0.42){
+    const k=p/0.42;
+    const easeOut=1-Math.pow(1-k,2);
+    opacity=clamp(p/0.14,0,1);
+    tx=lerp(520,0,easeOut);
+    ty=lerp(-240,0,k*k);
+    scaleX=lerp(0.84,0.94,k);
+    scaleY=lerp(1.10,1.06,k);
+    rotDeg=lerp(8,0,k);
+   }else if(p<0.56){
+    const k=(p-0.42)/0.14;
+    scaleX=lerp(0.94,1.11,k);
+    scaleY=lerp(1.06,0.87,k);
+   }else if(p<0.76){
+    const k=(p-0.56)/0.20;
+    ty=Math.sin(k*Math.PI)*-18;
+    scaleX=lerp(1.11,0.97,k);
+    scaleY=lerp(0.87,1.04,k);
    }else{
-    const k=(p-0.77)/0.23;
-    scaleX=lerp(1.005,1,k);scaleY=lerp(0.995,1,k);
+    const k=(p-0.76)/0.24;
+    scaleX=lerp(0.97,1,k);
+    scaleY=lerp(1.04,1,k);
    }
-   shadowScale=clamp(1+ty/160,0.45,1.05);
+   shadowScale=clamp(1+ty/320,0.40,1.06);
    shadowAlpha=clamp(opacity*shadowScale,0,1);
   }
  }else if(cue.kind==='enter-boss'){
+  if(cue.pendingTexture)return {tx:0,ty:140,scaleX:cue.bossTier!=='final'?0.76:1,scaleY:cue.bossTier!=='final'?0.76:1,rotDeg:0,brightness:0.3,grayscale:0,opacity:0,shadowScale:1,shadowAlpha:0};
   const dur=cue.duration||1650;
   const p=clamp(t/dur,0,1);
   const grow=cue.bossTier!=='final';
   if(p<0.18){
    const k=p/0.18;
-   opacity=lerp(0,0.4,k);ty=lerp(38,26,k);scaleX=scaleY=grow?lerp(0.76,0.83,k):1;brightness=lerp(0.3,1.1,k);
+   opacity=lerp(0,0.4,k);ty=lerp(140,92,k);scaleX=scaleY=grow?lerp(0.76,0.83,k):1;brightness=lerp(0.3,1.1,k);
   }else if(p<0.38){
    const k=(p-0.18)/0.2;
-   opacity=lerp(0.4,0.75,k);ty=lerp(26,12,k);scaleX=scaleY=grow?lerp(0.83,0.92,k):1;brightness=lerp(1.1,1.7,k);
+   opacity=lerp(0.4,0.75,k);ty=lerp(92,42,k);scaleX=scaleY=grow?lerp(0.83,0.92,k):1;brightness=lerp(1.1,1.7,k);
   }else if(p<0.65){
    const k=(p-0.38)/0.27;
-   opacity=lerp(0.75,1,k);ty=lerp(12,3,k);scaleX=scaleY=grow?lerp(0.92,0.98,k):1;brightness=lerp(1.7,1.2,k);
+   opacity=lerp(0.75,1,k);ty=lerp(42,10,k);scaleX=scaleY=grow?lerp(0.92,0.98,k):1;brightness=lerp(1.7,1.2,k);
   }else{
    const k=(p-0.65)/0.35;
-   opacity=1;ty=lerp(3,0,k);scaleX=scaleY=grow?lerp(0.98,1,k):1;brightness=lerp(1.2,1,k);
+   opacity=1;ty=lerp(10,0,k);scaleX=scaleY=grow?lerp(0.98,1,k):1;brightness=lerp(1.2,1,k);
   }
   if(t<900){
    const gain=t<135?1:1-(t-135)/765;
    const jolt=cue.bossTier==='final'?12:cue.bossTier==='milestone'?8:5;
-   tx+=sineWave(t,200,cue.phase)*jolt*0.35*gain;
+   tx+=sineWave(t,200,cue.phase)*jolt*1.4*gain;
   }
   shadowAlpha=opacity;
  }else if(cue.kind==='death-boss'){
@@ -427,7 +447,7 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
  // Texture cache (URL -> { img, tex, w, h, loaded, failed, lastUsed })
  const cache=new Map();
  let useCounter=0;
- const MAX_CACHE=48;
+ const MAX_CACHE=64;
 
  function bgUrl(layer){
   const n=clamp(Math.trunc(Number(layer)||1),1,100);
@@ -451,10 +471,17 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
   }
  }
 
+ function flushWaiters(entry){
+  if(!entry.waiters?.length)return;
+  const list=entry.waiters;
+  entry.waiters=[];
+  for(const fn of list)fn();
+ }
+
  function getResource(url,nearest=false){
   let entry=cache.get(url);
   if(entry){entry.lastUsed=++useCounter;return entry;}
-  entry={img:null,tex:null,w:0,h:0,loaded:false,failed:false,lastUsed:++useCounter};
+  entry={img:null,tex:null,w:0,h:0,loaded:false,failed:false,lastUsed:++useCounter,waiters:[]};
   cache.set(url,entry);
   if(typeof Image==='function'){
    const img=new Image();
@@ -476,26 +503,68 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
     }
     entry.loaded=true;
     evictCacheIfNeeded();
+    flushWaiters(entry);
     if(active)renderOnce();
    };
-   img.onerror=()=>{entry.failed=true;};
+   img.onerror=()=>{
+    entry.failed=true;
+    flushWaiters(entry);
+   };
    img.src=url;
   }
   return entry;
  }
 
+ function waitForResource(url,timeoutMs=700){
+  if(mode==='none'||typeof Image!=='function')return Promise.resolve();
+  const entry=getResource(url,true);
+  if(entry.loaded||entry.failed)return Promise.resolve();
+  return new Promise(resolve=>{
+   let done=false;
+   const finish=()=>{if(!done){done=true;clearTimeout(timer);resolve();}};
+   const timer=setTimeout(finish,Math.max(0,timeoutMs));
+   entry.waiters.push(finish);
+  });
+ }
+
+ function resolvePendingEnemyEntrance(){
+  if(!cues.enemy?.pendingTexture)return;
+  const res=getResource(spriteUrl(enemyId,'idle'),true);
+  if(!res.loaded||(mode==='webgl2'&&!res.tex))return;
+  cues.enemy.pendingTexture=false;
+  cues.enemy.startMs=clockMs;
+  for(const d of dustEvents){
+   if(d.pendingTexture){d.pendingTexture=false;d.startMs=clockMs;}
+  }
+ }
+
  function preloadCharacter(side,charId){
-  if(!manifest||!charId)return;
+  if(!manifest||!charId||mode==='none'||typeof Image!=='function')return;
   const meta=side==='hero'?manifest.players?.[charId]:manifest.enemies?.[charId];
   if(!meta?.motions)return;
   for(const motion of Object.keys(meta.motions))getResource(spriteUrl(charId,motion),true);
  }
 
- function preloadBattle(layer,hId,eId){
+ function preloadEnemy(charId,{idleOnly=false}={}){
+  if(!manifest||!charId||mode==='none'||typeof Image!=='function')return;
+  if(idleOnly){
+   getResource(spriteUrl(charId,'idle'),true);
+   return;
+  }
+  preloadCharacter('enemy',charId);
+ }
+
+ function preloadBattle(layer,hId,eId,nextEnemyIds=[]){
   getResource(bgUrl(layer),false);
   if(layer<100)getResource(bgUrl(layer+1),false);
-  preloadCharacter('hero',hId);
-  preloadCharacter('enemy',eId);
+  if(hId)preloadCharacter('hero',hId);
+  if(eId)preloadCharacter('enemy',eId);
+  if(Array.isArray(nextEnemyIds)){
+   for(const item of nextEnemyIds){
+    if(typeof item==='string')preloadEnemy(item);
+    else if(item&&typeof item.id==='string')preloadEnemy(item.id,{idleOnly:Boolean(item.idleOnly)});
+   }
+  }
  }
 
  // WebGL2 pipeline setup
@@ -620,6 +689,7 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
   gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
 
   const drawList=[];
+  resolvePendingEnemyEntrance();
   for(const side of ['hero','enemy']){
    const snap=animator.snapshot(side);
    if(!snap?.characterId)continue;
@@ -627,7 +697,7 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
    const res=getResource(spriteUrl(snap.characterId,snap.motion),true);
    if(!res.loaded||!res.tex)continue;
    const place=unitPlacement(side,snap.characterId,c);
-   const motion=computeCharacterMotion(side,cues[side],clockMs,reduced);
+   const motion=computeCharacterMotion(side,cues[side],clockMs,reduced,Number(c.animation?.attackLungePx??96));
    if(motion.opacity<=0.005)continue;
    drawList.push({side,snap,res,place,motion});
   }
@@ -686,35 +756,6 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
    }
   }
 
-  // Landing dust puffs under enemy feet (normal & boss entrance).
-  if(dustEvents.length>0&&!reduced){
-   gl.useProgram(programs.dust);
-   const aliveDust=[];
-   for(const d of dustEvents){
-    const dt=clockMs-d.startMs;
-    if(dt>=d.duration)continue;
-    aliveDust.push(d);
-    const p=dt/d.duration;
-    let alpha=0,sy=1,sx=1,oy=0;
-    if(d.kind==='boss'){
-     const cyc=(dt%300)/300;
-     alpha=cyc<0.2?lerp(0,0.88,cyc/0.2):cyc<0.58?lerp(0.88,0.68,(cyc-0.2)/0.38):lerp(0.68,0,(cyc-0.58)/0.42);
-     sx=lerp(0.48,1.5,cyc);sy=lerp(0.42,1.22,cyc);oy=lerp(12,-54,cyc);
-    }else{
-     alpha=p<0.14?0:p<0.17?lerp(0,0.9,(p-0.14)/0.03):p<0.52?lerp(0.9,0.65,(p-0.17)/0.35):p<0.78?lerp(0.65,0.32,(p-0.52)/0.26):lerp(0.32,0,(p-0.78)/0.22);
-     sx=lerp(0.35,1.55,p);sy=lerp(0.45,1.2,p);oy=lerp(6,-18,p);
-    }
-    if(alpha<=0.005)continue;
-    const dw=d.width*sx,dh=d.height*sy;
-    const cx=d.x,cy=d.y+oy;
-    const verts=screenToNdcQuad(cx-dw/2,cy-dh, cx+dw/2,cy-dh, cx-dw/2,cy+dh*0.25, cx+dw/2,cy+dh*0.25, sw,sh);
-    bindQuad(programs.dust,quadBuf,verts);
-    gl.uniform1f(gl.getUniformLocation(programs.dust,'uAlpha'),alpha);
-    gl.drawArrays(gl.TRIANGLES,0,6);
-   }
-   dustEvents=aliveDust;
-  }
-
   // Sprites with alpha-masked character fog.
   gl.useProgram(programs.sprite);
   gl.uniform1i(gl.getUniformLocation(programs.sprite,'uTex'),0);
@@ -743,6 +784,36 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
    gl.uniform1f(gl.getUniformLocation(programs.sprite,'uGrayscale'),motion.grayscale);
    gl.uniform1f(gl.getUniformLocation(programs.sprite,'uOpacity'),motion.opacity);
    gl.drawArrays(gl.TRIANGLES,0,6);
+  }
+
+  // Landing dust billows drawn in front of sprite feet (normal & boss entrance).
+  if(dustEvents.length>0&&!reduced){
+   gl.useProgram(programs.dust);
+   const aliveDust=[];
+   for(const d of dustEvents){
+    if(d.pendingTexture){aliveDust.push(d);continue;}
+    const dt=clockMs-d.startMs;
+    if(dt>=d.duration)continue;
+    aliveDust.push(d);
+    const p=dt/d.duration;
+    let alpha=0,sy=1,sx=1,oy=0;
+    if(d.kind==='boss'){
+     const cyc=(dt%300)/300;
+     alpha=cyc<0.2?lerp(0,0.92,cyc/0.2):cyc<0.58?lerp(0.92,0.72,(cyc-0.2)/0.38):lerp(0.72,0,(cyc-0.58)/0.42);
+     sx=lerp(0.55,1.65,cyc);sy=lerp(0.48,1.32,cyc);oy=lerp(16,-48,cyc);
+    }else{
+     alpha=dt<140?0:dt<200?lerp(0,0.94,(dt-140)/60):dt<520?lerp(0.94,0.68,(dt-200)/320):lerp(0.68,0,(dt-520)/260);
+     sx=lerp(0.42,1.85,p);sy=lerp(0.48,1.38,p);oy=lerp(14,-38,p);
+    }
+    if(alpha<=0.005)continue;
+    const dw=d.width*sx,dh=d.height*sy;
+    const cx=d.x,cy=d.y+oy;
+    const verts=screenToNdcQuad(cx-dw/2,cy-dh, cx+dw/2,cy-dh, cx-dw/2,cy+dh*0.25, cx+dw/2,cy+dh*0.25, sw,sh);
+    bindQuad(programs.dust,quadBuf,verts);
+    gl.uniform1f(gl.getUniformLocation(programs.dust,'uAlpha'),alpha);
+    gl.drawArrays(gl.TRIANGLES,0,6);
+   }
+   dustEvents=aliveDust;
   }
 
   gl.disable(gl.BLEND);
@@ -777,9 +848,11 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
   const c=cfg();
   const {w,h}=ensureCanvasSize();
   const sx=w/c.stageWidth,sy=h/c.stageHeight;
+  const reduced=isReducedMotion();
   ctx2d.clearRect(0,0,w,h);
   const bg=getResource(bgUrl(activeLayer),false);
   if(bg.loaded&&bg.img)ctx2d.drawImage(bg.img,0,0,w,h);
+  resolvePendingEnemyEntrance();
   ctx2d.imageSmoothingEnabled=false;
   for(const side of ['hero','enemy']){
    const snap=animator.snapshot(side);
@@ -787,8 +860,16 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
    const res=getResource(spriteUrl(snap.characterId,snap.motion),true);
    if(!res.loaded||!res.img)continue;
    const place=unitPlacement(side,snap.characterId,c);
+   const motion=computeCharacterMotion(side,cues[side],clockMs,reduced,Number(c.animation?.attackLungePx??96));
+   if(motion.opacity<=0.005)continue;
    const srcW=place.fw,srcH=place.fh;
-   ctx2d.drawImage(res.img,snap.frameIndex*srcW,0,srcW,srcH,place.left*sx,place.top*sy,place.drawW*sx,place.drawH*sy);
+   ctx2d.save();
+   ctx2d.globalAlpha=motion.opacity;
+   ctx2d.translate((place.anchorX+motion.tx)*sx,(place.anchorY+motion.ty)*sy);
+   if(motion.rotDeg)ctx2d.rotate(motion.rotDeg*Math.PI/180);
+   ctx2d.scale(motion.scaleX,motion.scaleY);
+   ctx2d.drawImage(res.img,snap.frameIndex*srcW,0,srcW,srcH,(place.left-place.anchorX)*sx,(place.top-place.anchorY)*sy,place.drawW*sx,place.drawH*sy);
+   ctx2d.restore();
   }
  }
 
@@ -868,7 +949,7 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
    return motion;
   },
   triggerHit(side,affinity='none'){
-   const shakeAmp=affinity==='weak'?14:affinity==='resist'?6:9;
+   const shakeAmp=affinity==='weak'?32:affinity==='resist'?14:22;
    const prev=cues[side];
    if(prev&&prev.kind==='rush'&&clockMs-prev.startMs<120){
     prev.shakeAmp=shakeAmp;
@@ -887,16 +968,23 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
    enemyDefeated=false;
    animator.resetToIdle('enemy');
    const c=cfg();
+   const res=getResource(spriteUrl(enemyId,'idle'),true);
+   const pending=!res.loaded||(mode==='webgl2'&&!res.tex);
    const place=unitPlacement('enemy',enemyId,c);
-   const dustW=Math.max(180,(place.bbox[2]-place.bbox[0]+1)*place.scale*1.3);
+   const spriteW=(place.bbox[2]-place.bbox[0]+1)*place.scale;
    if(bossTier&&bossTier!=='none'){
-    setCue('enemy','enter-boss',{bossTier,duration});
-    dustEvents.push({kind:'boss',x:place.anchorX,y:place.anchorY,width:dustW,height:90,startMs:clockMs,duration:900});
+    const dustW=Math.max(380,spriteW*1.95);
+    setCue('enemy','enter-boss',{bossTier,duration,pendingTexture:pending});
+    dustEvents.push({kind:'boss',x:place.anchorX,y:place.anchorY,width:dustW,height:170,startMs:clockMs,duration:900,pendingTexture:pending});
    }else{
-    setCue('enemy','enter-normal',{duration:280});
-    dustEvents.push({kind:'normal',x:place.anchorX,y:place.anchorY,width:dustW,height:75,startMs:clockMs,duration:720});
+    const dustW=Math.max(320,spriteW*1.75);
+    setCue('enemy','enter-normal',{duration:380,pendingTexture:pending});
+    dustEvents.push({kind:'normal',x:place.anchorX,y:place.anchorY,width:dustW,height:145,startMs:clockMs,duration:780,pendingTexture:pending});
    }
    if(active)renderOnce();
+  },
+  waitForEnemyReady(timeoutMs=700){
+   return waitForResource(spriteUrl(enemyId,'idle'),timeoutMs);
   },
   triggerDefeat(side,{permadeath=false,bossTier='none',duration=1120}={}){
    const motion=animator.triggerDefeat(side,{permadeath,bossTier});
@@ -923,6 +1011,7 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
     stopLoop();
    }
   },
+  preloadEnemy,
   preloadBattle,
   renderOnce,
   getUnitScreenBounds(side){

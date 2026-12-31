@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import {readFile,stat} from 'node:fs/promises';
-import {PLAYER_AVATARS,DEFAULT_PLAYER_AVATAR_ID,normalizePlayerAvatarId,createDefaultHd2dConfig} from '../assets/js/dungeon-hd2d-config.mjs';
+import {PLAYER_AVATARS,DEFAULT_PLAYER_AVATAR_ID,normalizePlayerAvatarId,createDefaultHd2dConfig,HD2D_CONFIG} from '../assets/js/dungeon-hd2d-config.mjs';
 import {createHd2dAnimator,computeFrameDurations,chooseNextAttack} from '../assets/js/dungeon-hd2d-animator.mjs';
+import {createHd2dStageRenderer} from '../assets/js/dungeon-hd2d-renderer.mjs';
 import * as G from '../assets/js/dungeon-core.mjs';
 
 // 1. Config & avatar defaults
@@ -9,6 +10,17 @@ assert.equal(PLAYER_AVATARS.length,16,'all 16 player classes/genders are registe
 assert.equal(DEFAULT_PLAYER_AVATAR_ID,'PC_WIZARD_M');
 assert.equal(normalizePlayerAvatarId('PC_PALADIN_F'),'PC_PALADIN_F');
 assert.equal(normalizePlayerAvatarId('INVALID_ID'),'PC_WIZARD_M');
+assert.equal(HD2D_CONFIG.animation.attackLungePx,0,'attack horizontal slide is temporarily disabled');
+assert.equal(typeof HD2D_CONFIG.statusBadgeGapPct,'number','statusBadgeGapPct is defined');
+
+// Headless renderer preload API safety check
+const headlessStage=createHd2dStageRenderer({canvas:{getContext:()=>null,width:0,height:0},manifest:{players:{},enemies:{},fogColors:{}},animator:createHd2dAnimator({players:{},enemies:{}})});
+assert.equal(typeof headlessStage.preloadEnemy,'function');
+assert.equal(typeof headlessStage.waitForEnemyReady,'function');
+headlessStage.preloadEnemy('foe_l001_1');
+headlessStage.preloadEnemy('foe_l001_2',{idleOnly:true});
+headlessStage.preloadBattle(1,'PC_WIZARD_M','foe_l001_1',['foe_l001_2',{id:'foe_l001_3',idleOnly:true}]);
+await headlessStage.waitForEnemyReady(50);
 
 // 2. Non-repeating attack selection
 assert.equal(chooseNextAttack(['attack'],'attack',()=>0.5),'attack','single attack may repeat');
@@ -149,4 +161,15 @@ for(const row of enemiesCsv){
   assert.ok((await stat(p)).size>100,'enemy sprite exists: '+row.id+'/'+m);
  }
 }
+// Verify pixel-level head heights drive status badge placement across all sizes
+const boundsStage=createHd2dStageRenderer({canvas:{getContext:()=>null,width:0,height:0},manifest,animator:createHd2dAnimator(manifest)});
+boundsStage.setHero('PC_WIZARD_M');
+const hTop=boundsStage.getUnitScreenBounds('hero').topPct;
+boundsStage.setEnemy('foe_l001_1');
+const slimeTop=boundsStage.getUnitScreenBounds('enemy').topPct;
+boundsStage.setEnemy('boss_l001');
+const oniTop=boundsStage.getUnitScreenBounds('enemy').topPct;
+boundsStage.setEnemy('boss_l100');
+const demonTop=boundsStage.getUnitScreenBounds('enemy').topPct;
+assert.ok(demonTop<oniTop&&oniTop<hTop&&hTop<slimeTop,'status anchor topPct follows exact pixel heights: boss_l100 < boss_l001 < wizard < slime');
 console.log('PASS HD-2D config, animator state machine, 100 backgrounds, 16 players, and 500 enemies verified');

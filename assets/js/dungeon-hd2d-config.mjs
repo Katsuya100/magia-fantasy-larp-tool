@@ -39,6 +39,8 @@ export function createDefaultHd2dConfig(){
   maxSpriteHeightRatio:0.62,
   heroPos:{x:420,feetY:797},
   enemyPos:{x:1180,feetY:797},
+  // Vertical gap (%) between each character's pixel-level head top (bbox[1]) and the status badge row bottom.
+  statusBadgeGapPct:1.2,
   // Shadow defaults to 平行投影・奥 (projection / back).
   // Supported styles: 'projection' (direction 'back' | 'front') or 'round'.
   shadow:{
@@ -70,6 +72,8 @@ export function createDefaultHd2dConfig(){
   animation:{
    globalSpeed:1.0,
    attackTriggerRoles:['attack','basic'],
+   // Horizontal forward lunge in 1672x941 stage px during attack (0 = in-place only, e.g. 96 restores slide).
+   attackLungePx:0,
    motions:{
     idle:{speed:1.0,totalDurationMs:null},
     attack:{speed:1.0,totalDurationMs:560},
