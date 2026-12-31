@@ -74,6 +74,8 @@ export function createDefaultHd2dConfig(){
    attackTriggerRoles:['attack','basic','support','defense','debuff','buff'],
    // Horizontal forward lunge in 1672x941 stage px during attack (0 = in-place only, e.g. 96 restores slide).
    attackLungePx:0,
+   // Normal enemy death fade window (fraction of the 1120ms death ceremony).
+   enemyDeathFade:{startRatio:0.56,endRatio:0.96},
    // Smooth attack chaining when a follow-up triggers mid-attack (e.g., buffered input at 308ms):
    // fast-forward the remaining frames of the current attack, then compress the first 1/3 of the next.
    chain:{
@@ -85,7 +87,7 @@ export function createDefaultHd2dConfig(){
    motions:{
     idle:{speed:1.0,totalDurationMs:null},
     attack:{speed:1.0,totalDurationMs:560},
-    defeat:{speed:1.0,totalDurationMs:960},
+    defeat:{speed:1.0,totalDurationMs:760},
     defeatBoss:{speed:1.0,totalDurationMs:1200},
     defeatPlayerKneel:{speed:1.0,totalDurationMs:960},
     defeatPlayerPermadeath:{speed:1.0,totalDurationMs:1050}

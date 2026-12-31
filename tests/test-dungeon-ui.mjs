@@ -90,6 +90,7 @@ try{
  assert.equal($('magicStoneBalance').textContent,'✦ 魔導石：0個','initial stone balance displays no explanation');
  await doc.click(btn({view:'home'}));
  assert.equal($('home').hidden,false,'profile is accessible from the rightmost tab');
+ assert.match($('playerStats').innerHTML,/data-action="rename"/,'casual profile displays rename button');
  await doc.click(btn({action:'rename'}));
  assert.equal($('nameDialog').open,true);
  assert.equal($('nameDialog').dataset.dungeonFrame,'closable','rename opens a closable shared frame');
@@ -101,9 +102,11 @@ try{
  await doc.click(btn({action:'rename'}));
  assert.equal($('nameDialog').open,true,'rename can reopen after using X');
  $('playerNameInput').value='暁の旅人';
+ await doc.click(btn({avatarId:'PC_PALADIN_M'}));
  await $('nameForm').fire('submit');
  assert.equal($('nameDialog').open,false);
  assert.match($('playerStats').innerHTML,/暁の旅人/);
+ assert.equal((await getProfile(await openStore(env.factory))).avatarId,'PC_PALADIN_M','casual rename updates avatar too');
 
  assert.equal($('tab-home').attributes['aria-current'],'page');
  assert.equal($('tab-prepare').hidden,false,'preparation tab is still present before adventure');
