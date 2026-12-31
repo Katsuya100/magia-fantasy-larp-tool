@@ -213,8 +213,9 @@ const cinematicPage=await readFile(new URL('../dungeon.html',import.meta.url),'u
 const arenaMarkup=cinematicPage.slice(cinematicPage.indexOf('id="battleArena"'),cinematicPage.indexOf('id="battleInfo"'));
 assert.equal((arenaMarkup.match(/class="affinity-hit"/g)||[]).length,2,'one hit FX per combatant');
 assert.equal((arenaMarkup.match(/class="affinity-caption"/g)||[]).length,2,'one stable affinity word overlay per combatant');
-for(const [klass,column] of [['hero-unit',1],['versus',2],['enemy-unit',3]])
- assert.match(cinematicCss,new RegExp('#battleArena>\\.'+klass+'\\{grid-column:'+column+';grid-row:1\\}'),'grid cell placement remains stable beneath independent word overlays');
+assert.doesNotMatch(arenaMarkup,/class="versus"/,'VS marker is removed on the HD-2D stage');
+for(const klass of ['hero-unit','enemy-unit'])
+ assert.match(cinematicCss,new RegExp('#battleArena\\.hd2d-arena>\\.'+klass+'\\{left:'),'HD-2D combatant overlay positioned independently: '+klass);
 assert.match(cinematicCss,/data-affinity="resist"/,'resistance shield styling');
 assert.match(cinematicCss,/data-affinity="weak"/,'weakness burst styling');
 assert.match(cinematicCss,/\.unit\[data-affinity="weak"\] \.affinity-hit::before\{[\s\S]*?radial-gradient\(circle[\s\S]*?animation:weak-shockwave \.45s/,'weakness shockwave finishes in 450ms');
@@ -343,7 +344,7 @@ assert.ok(resistAmplitude.x<normalAmplitude.x&&resistAmplitude.y<normalAmplitude
 assert.match(cinematicCss,/#battleArena\[data-hit-stop="true"\] \*,\s*#battleArena\[data-hit-stop="true"\] \*::before,\s*#battleArena\[data-hit-stop="true"\] \*::after\{animation-play-state:paused!important\}/,'hit stop pauses combat and impact animations together');
 assert.equal(ENEMY_FINISH_HIT_STOP_MS,110,'lethal hit stop has the specified short duration');
 assert.match(appSource,/hitStopMs:ENEMY_FINISH_HIT_STOP_MS/,'live combat enables enemy finishing blow hit stop');
-assert.match(appSource,/onHitStop:active=>\{ \$\('battleArena'\)\.dataset\.hitStop=active\?'true':'false'; \}/,'live combat freezes and unfreezes the arena only during a hit stop');
+assert.match(appSource,/onHitStop:active=>\{ \$\('battleArena'\)\.dataset\.hitStop=active\?'true':'false'; hd2dStage\?\.setHitStop\(active\); \}/,'live combat freezes and unfreezes the arena only during a hit stop');
 assert.match(appSource,/\}finally\{\s*\$\('battleArena'\)\.dataset\.hitStop='false'/,'hit stop cannot leak across turns or exceptions');
 assert.match(shakeRule('#battleArena[data-boss-ceremony]:not([data-boss-ceremony="none"]) .enemy-unit[data-entering="true"]'),/--shake-x:calc\(var\(--boss-jolt\) \* \.16\);--shake-y:0px/,'boss arrival shakes horizontally only');
 assert.match(shakeRule('#battleArena[data-boss-ceremony]:not([data-boss-ceremony="none"]) .enemy-unit[data-dying="true"]'),/boss-defeat-shake-envelope var\(--boss-time,2s\)/,'boss death shakes for a shorter portion');
@@ -467,9 +468,8 @@ const finalOverlay='#battleArena .battle-ceremony[data-boss-tier="final"][data-e
 assert.match(shakeRule(finalOverlay),/background:transparent/,'dark overlay does not wash out the battlefield');
 assert.match(cinematicCss,/left:var\(--boss-origin-x,75%\);top:var\(--boss-origin-y,50%\)/,'final rings and beams are boss-centered');
 assert.match(cinematicCss,/#battleArena \.battle-ceremony\[data-boss-tier="final"\]\[data-event="enemy-death"\] \.boss-vfx-flash\{\s*inset:auto;left:var\(--boss-origin-x,75%\);top:var\(--boss-origin-y,50%\)/,'central glow stays on the enemy');
-assert.match(appSource,/const arenaBox=arena\.getBoundingClientRect\(\);[\s\S]*?const bossBox=\$\('enemyCombatant'\)\.getBoundingClientRect\(\)/,'final burst measures live enemy card center');
-assert.match(appSource,/ceremonyStyle\+=';--boss-origin-x:'\+\(bossBox\.left\+bossBox\.width\/2-arenaBox\.left\)/,'final explosion X uses live enemy center');
-assert.match(appSource,/ceremonyStyle\+=';--boss-origin-y:'\+\(bossBox\.top\+bossBox\.height\/2-arenaBox\.top\)/,'final explosion Y uses live enemy center');
+assert.match(appSource,/const stageBox=\(\$\('battleStageCanvas'\)\|\|arena\)\.getBoundingClientRect\(\);[\s\S]*?const bounds=hd2dStage\?\.getUnitScreenBounds\('enemy'\)/,'final burst measures live HD-2D enemy sprite center');
+assert.match(appSource,/ceremonyStyle\+=';--boss-origin-x:'\+cx\+'px;--boss-origin-y:'\+cy\+'px'/,'final explosion X and Y use live enemy sprite center');
 const finalWhiteout=orientationFrame('boss-final-whiteout');
 assert.match(finalWhiteout,/49\.123%,59\.649%\{opacity:1\}/,'whiteout is entirely opaque for 0.6s');
 assert.match(finalWhiteout,/70%,100%\{opacity:0\}/,'whiteout gives way to scales');

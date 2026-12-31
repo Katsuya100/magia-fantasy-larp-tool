@@ -418,9 +418,10 @@ try{
  assert.equal(($('enemyStats').innerHTML.match(/class="battle-vital"/g)||[]).length,2,'enemy HP and MP render as fixed aligned rows');
  assert.equal(($('heroStats').innerHTML.match(/class="battle-vital"/g)||[]).length,2,'hero HP and MP render as fixed aligned rows');
  for(const side of ['enemy','hero']){
-  const attrs=$(side+'Stats').innerHTML;
-  assert.match(attrs,/class="combat-attributes"/,side+' attributes use the same three-column grid');
-  for(const label of ['MAG','DEF','RES'])assert.match(attrs,new RegExp('>'+label+'<'),side+' displays '+label+' without overflowing');
+  const stats=$(side+'Stats').innerHTML;
+  assert.doesNotMatch(stats,/class="combat-attributes"/,side+' omits MAG/DEF/RES from HD-2D battle HUD');
+  assert.doesNotMatch(stats,/>(MAG|DEF|RES)</,side+' hides numeric secondary attributes in battle');
+  assert.equal($(side+'Statuses').hidden,true,side+' hides empty status container above sprite');
  }
  assert.equal($('heroCombatant').dataset.effect,'idle');
  assert.equal($('enemyCombatant').dataset.effect,'idle');

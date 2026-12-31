@@ -3209,3 +3209,193 @@ button.creator-congratulations-close{
 #dungeonApp[data-exploring="true"] .hero h1{font-size:clamp(14px,2vw,20px);line-height:1.3;margin:4px 0 0}
 #dungeonApp[data-exploring="true"] .hero h1 span{display:inline;font-size:1em;margin-left:.35em}
 @media(max-width:630px){#dungeonApp[data-exploring="true"] .hero{padding:8px 12px 10px}}
+
+/* ============================================================================
+   HD-2D Real-Time Battle Stage & Lightweight HUD
+   ============================================================================ */
+#battleArena.hd2d-arena{
+ position:relative;isolation:isolate;display:block;
+ width:100%;max-width:100%;
+ padding:0;gap:0;overflow:hidden;
+ border:1px solid var(--border);border-radius:6px;
+ background:#0a0c15;
+ box-shadow:0 16px 40px #0009
+}
+#battleArena.hd2d-arena .battle-stage-canvas{
+ position:relative;z-index:1;
+ display:block;width:100%;height:auto;aspect-ratio:1672 / 941;
+ pointer-events:none
+}
+#battleArena.hd2d-arena .spell-flight{
+ position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none
+}
+#battleArena.hd2d-arena .spell-projectile{
+ --flight-from:70.6%;--flight-to:25.1%;
+ top:52%!important
+}
+#battleArena.hd2d-arena .spell-projectile[data-side="hero"]{
+ --flight-from:25.1%;--flight-to:70.6%
+}
+#battleArena.hd2d-arena>.unit{
+ position:absolute;top:0;bottom:0;z-index:4;
+ box-sizing:border-box;height:auto!important;min-height:0!important;max-height:none!important;
+ display:block;margin:0;padding:0!important;
+ border:0!important;border-radius:0;background:none!important;box-shadow:none!important;
+ animation:none!important;transform:none;filter:none;overflow:visible
+}
+#battleArena.hd2d-arena>.hero-unit{left:3%;width:44%}
+#battleArena.hd2d-arena>.enemy-unit{left:48.5%;width:44%}
+#battleArena.hd2d-arena .unit[data-dying="true"],
+#battleArena.hd2d-arena .unit[data-hit="true"],
+#battleArena.hd2d-arena .unit[data-effect]:not([data-effect="idle"]){
+ border:0!important;box-shadow:none!important;background:none!important
+}
+#battleArena.hd2d-arena .enemy-unit[data-entering="true"]::after{content:none!important;display:none!important}
+#battleArena.hd2d-arena .enemy-unit[data-defeated="true"]{visibility:hidden;pointer-events:none}
+#battleArena.hd2d-arena .combatant-fx{
+ position:absolute;inset:0;z-index:4;pointer-events:none
+}
+/* Status badges float ONLY when active, directly ABOVE the character. */
+#battleArena.hd2d-arena .combatant-statuses{
+ position:absolute;left:50%;top:var(--status-top,14%);z-index:6;
+ transform:translate(-50%,0);
+ display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px;
+ max-width:96%;padding:2px 4px;pointer-events:auto
+}
+#battleArena.hd2d-arena .combatant-statuses[hidden]{display:none!important}
+/* Compact Name / Lv / HP / MP HUD plate INSIDE the background directly below each character. */
+#battleArena.hd2d-arena .unit-info{
+ position:absolute;left:50%;bottom:1.8%;z-index:6;
+ transform:translateX(-50%);
+ box-sizing:border-box;
+ display:flex!important;flex-direction:column;justify-content:center;gap:2px;
+ width:min(64%,196px);height:auto;min-width:0;min-height:0;
+ padding:4px 7px 5px;border-radius:6px;
+ background:linear-gradient(180deg,rgba(8,10,18,0.62),rgba(8,10,18,0.82));
+ border:1px solid rgba(231,184,103,0.24);
+ backdrop-filter:blur(2px);
+ box-shadow:0 3px 12px rgba(0,0,0,0.5)
+}
+#battleArena.hd2d-arena .combatant-heading{
+ display:flex!important;align-items:baseline;justify-content:space-between;gap:6px;
+ flex:0 0 auto;min-width:0;margin:0;padding:0;line-height:1.15
+}
+#battleArena.hd2d-arena .unit-info h3{
+ display:block;flex:1 1 auto;min-width:0;height:auto;min-height:0;margin:0;
+ font-size:clamp(11px,1.35vw,13px);font-weight:700;line-height:1.15;
+ color:var(--pale);text-align:left;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+ -webkit-line-clamp:unset;
+ text-shadow:0 1px 3px #000
+}
+#battleArena.hd2d-arena .combatant-level{
+ flex:0 0 auto;display:inline-block;
+ font:700 clamp(10px,1.1vw,11.5px)/1.15 var(--roman);
+ color:var(--gold);white-space:nowrap;
+ text-shadow:0 1px 3px #000
+}
+#battleArena.hd2d-arena #heroStats,
+#battleArena.hd2d-arena #enemyStats{
+ display:flex!important;flex-direction:column;gap:2px;
+ width:100%;min-width:0;min-height:0;flex:0 0 auto;overflow:visible
+}
+#battleArena.hd2d-arena .battle-vital{
+ display:flex;flex-direction:column;gap:1px;margin:0
+}
+#battleArena.hd2d-arena .battle-vital-label{
+ display:flex;justify-content:space-between;align-items:center;
+ font-size:clamp(9px,1.05vw,11px);font-weight:600;line-height:1.1;
+ color:#f4ead5;font-variant-numeric:tabular-nums;
+ text-shadow:0 1px 2px #000;white-space:nowrap
+}
+#battleArena.hd2d-arena .meter{
+ height:5px;border:1px solid rgba(220,190,130,0.45);border-radius:999px;
+ background:rgba(7,10,18,0.9);overflow:hidden
+}
+#battleArena.hd2d-arena .affinity-caption{
+ position:absolute;top:0;bottom:0;z-index:7;pointer-events:none
+}
+#battleArena.hd2d-arena>#heroAffinityWord{left:3%;width:44%}
+#battleArena.hd2d-arena>#enemyAffinityWord{left:48.5%;width:44%}
+#battleArena.hd2d-arena .battle-ceremony{inset:0;z-index:9}
+#battleArena.hd2d-arena .combat-fx-echo{inset:0;z-index:8}
+#battleArena.hd2d-arena .combat-fx-echo>.unit{
+ animation:none!important;border:0!important;background:none!important;box-shadow:none!important
+}
+@media(max-width:630px){
+ #battleArena.hd2d-arena>.hero-unit{left:1.5%;width:47%}
+ #battleArena.hd2d-arena>.enemy-unit{left:51.5%;width:47%}
+ #battleArena.hd2d-arena .unit-info{
+  bottom:2px;width:min(86%,134px);padding:2px 5px 3px;gap:1px;border-radius:4px
+ }
+ #battleArena.hd2d-arena #heroStats,
+ #battleArena.hd2d-arena #enemyStats{
+  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;gap:4px
+ }
+ #battleArena.hd2d-arena .unit-info h3{height:auto;min-height:0;font-size:9.5px;line-height:1.15}
+ #battleArena.hd2d-arena .combatant-level{font-size:8.5px;line-height:1.15}
+ #battleArena.hd2d-arena .battle-vital-label{font-size:7.5px;line-height:1.05;overflow:hidden;text-overflow:ellipsis}
+ #battleArena.hd2d-arena .meter{height:3.5px}
+ #battleArena.hd2d-arena .combatant-statuses{top:3%;gap:2px;padding:0}
+ #battleArena.hd2d-arena .status-badge{height:18px;min-width:28px;padding:0 2px}
+ #battleArena.hd2d-arena .status-glyph{font-size:11px}
+ #battleArena.hd2d-arena .status-arrow{font-size:8px}
+ #battleArena.hd2d-arena .status-turns{font-size:8px}
+}
+@media(max-width:630px){
+ #battleArena.hd2d-arena .spell-projectile{
+  --flight-from:70.6%;--flight-to:25.1%
+ }
+ #battleArena.hd2d-arena .spell-projectile[data-side="hero"]{
+  --flight-from:25.1%;--flight-to:70.6%
+ }
+}
+
+/* 16-Character Player Avatar Picker inside #nameDialog */
+.avatar-choice{margin:10px 0 14px;text-align:left}
+.avatar-choice-label{display:block;font-size:13px;color:var(--soft);margin-bottom:6px}
+.avatar-picker{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
+ max-height:300px;overflow-y:auto;padding:4px;
+ border:1px solid var(--border);border-radius:8px;background:#0e1220cc
+}
+.avatar-option{
+ display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+ min-width:0;padding:5px 3px 4px!important;
+ border:1px solid rgba(220,185,120,0.35)!important;border-radius:6px;
+ background:linear-gradient(145deg,#202135,#111626)!important;
+ color:var(--pale)!important;box-shadow:none!important;cursor:pointer
+}
+.avatar-option[aria-pressed="true"]{
+ border-color:#ffe19c!important;
+ background:linear-gradient(145deg,#4f3b2e,#242138)!important;
+ box-shadow:0 0 12px rgba(240,196,110,0.45),inset 0 0 0 1px #ffe5a6!important
+}
+.avatar-thumb{
+ position:relative;display:block;width:54px;height:54px;overflow:hidden;
+ border-radius:4px;background:radial-gradient(circle,#36304c,#101320)
+}
+.avatar-thumb-sprite{
+ position:absolute;left:-14%;top:-18%;display:block;
+ width:1440%;height:158%;max-width:none;
+ image-rendering:pixelated;pointer-events:none
+}
+.avatar-option-label{
+ display:block;width:100%;font-size:9px;font-weight:600;line-height:1.15;
+ text-align:center;color:var(--soft);
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+.avatar-option[aria-pressed="true"] .avatar-option-label{color:var(--gold)}
+.portrait-seal .portrait-avatar-wrap{
+ position:relative;width:82%;height:82%;overflow:hidden;border-radius:50%
+}
+.portrait-seal .portrait-avatar-sprite{
+ position:absolute;left:-14%;top:-18%;display:block;
+ width:1440%;height:158%;max-width:none;
+ image-rendering:pixelated;pointer-events:none
+}
+@media(max-width:480px){
+ .avatar-picker{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+ .avatar-thumb{width:44px;height:44px}
+ .avatar-option-label{font-size:8px}
+}

@@ -19,7 +19,7 @@ export function fakeDungeonBrowser(config={}){
    closest(){return element;},
    focus(){},
    play:async()=>{},
-   getContext:()=>({drawImage(...args){element.drawImageArgs=args;},save(){},restore(){},setLineDash(){},fill(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillRect(){},strokeRect(){},arc(){},closePath(){},fillText(){},createLinearGradient(){return {addColorStop(){}};},createRadialGradient(){return {addColorStop(){}};}}),
+   getContext:kind=>kind==='webgl2'?null:({drawImage(...args){element.drawImageArgs=args;},save(){},restore(){},setLineDash(){},fill(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillRect(){},strokeRect(){},arc(){},closePath(){},fillText(){},createLinearGradient(){return {addColorStop(){}};},createRadialGradient(){return {addColorStop(){}};}}),
     getBoundingClientRect:()=>({left:0,top:0,width:320,height:320}),setPointerCapture(){},releasePointerCapture(){},
    toBlob:callback=>callback(new Blob([Uint8Array.from([137,80,78,71,13,10,26,10,0,0,0,0])],{type:'image/png'})),
    toDataURL:()=>'data:image/png;base64,ZmFrZQ=='
@@ -63,9 +63,13 @@ export function fakeDungeonBrowser(config={}){
  globalThis.window={addEventListener(){}};
  globalThis.indexedDB=factory;
  globalThis.fetch=async url=>{
-  const file=String(url).replace(/^assets\/data\//,'');
-  const body=await readFile(new URL('../../assets/data/'+file,import.meta.url),'utf8');
-  return {ok:true,text:async()=>body};
+  const clean=String(url).replace(/^assets\/data\//,'').replace(/\?.*$/,'');
+  try{
+   const body=await readFile(new URL('../../assets/data/'+clean,import.meta.url),'utf8');
+   return {ok:true,text:async()=>body,json:async()=>JSON.parse(body)};
+  }catch{
+   return {ok:false,status:404,text:async()=>'',json:async()=>null};
+  }
  };
  URL.createObjectURL=blob=>{const url='blob:mock-'+(++imageSerial);createdImageUrls.push({blob,url});return url;};
  URL.revokeObjectURL=url=>{revokedImageUrls.push(url);};

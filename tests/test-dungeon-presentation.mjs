@@ -79,7 +79,7 @@ assert.match(page,/id="heroName"/,'name in duel is populated from saved profile'
 assert.match(page,/<div class="combatant-heading"><h3 id="enemyName"><\/h3><span id="enemyLevel" class="combatant-level"><\/span><\/div>/,'enemy name and level have separate lines');
 assert.match(page,/<div class="combatant-heading"><h3 id="heroName"><\/h3><span id="heroLevel" class="combatant-level"><\/span><\/div>/,'hero name and level have separate lines');
 assert.doesNotMatch(page,/<h3>冒険者<\/h3>/,'no generic name hard-coded inside the duel');
-assert.match(page,/id="battleArena" class="arena" data-role="idle"/,'duel stage has animation state');
+assert.match(page,/id="battleArena" class="arena hd2d-arena" data-role="idle"/,'duel stage has animation state');
 assert.match(page,/id="heroCombatant" class="unit hero-unit"/);
 assert.match(page,/id="enemyCombatant" class="unit enemy-unit"/);
 assert.match(page,/id="heroFxText"/);
@@ -261,7 +261,7 @@ assert.match(cloudSyncSource,/cancelButton.hidden=fresh/,'case 3 offers exactly 
 assert.match(cloudSyncSource,/localButton.textContent=fresh\?'新しく始める'/,'one choice dialog distinguishes new games from saved local players');
 assert.match(app,/void cloudSyncController\?\.syncNow\?\.\(\)/,'name submission queues Drive upload without holding the local action lock');
 assert.doesNotMatch(app,/await cloudSyncController\?\.syncNow\?\.\(\)/,'network uploads never block the rename form');
-assert.match(app,/if\(profile\.awaitingHeir\)\{[\s\S]*?next=await saveHeirName\(db,name\);[\s\S]*?\}else\{[\s\S]*?await saveProfile\(db,next\);[\s\S]*?\}\s*profile=next;\s*closeDungeonDialog\(\$\('nameDialog'\)\);\s*render\(\);[\s\S]*?void cloudSyncController\?\.syncNow\?\.\(\)/,'both heir and ordinary names are saved locally, the dialog closes, then the cloud request starts');
+assert.match(app,/if\(profile\.awaitingHeir\)\{[\s\S]*?next=await saveHeirName\(db,name,selectedAvatar\);[\s\S]*?\}else\{[\s\S]*?await saveProfile\(db,next\);[\s\S]*?\}\s*profile=next;\s*hd2dStage\?\.setHero\(normalizePlayerAvatarId\(profile\.avatarId\)\);\s*closeDungeonDialog\(\$\('nameDialog'\)\);\s*render\(\);[\s\S]*?void cloudSyncController\?\.syncNow\?\.\(\)/,'both heir and ordinary names are saved locally, the dialog closes, then the cloud request starts');
 assert.equal(page.split('システム上 <strong>'+concurrentWarning+'</strong>。').length-1,2,'both backup surfaces show the same explicit rollback warning');
 assert.ok(page.indexOf('<p class="backup-sync-warning">'+copyWarning+'</p>')<page.indexOf('id="backupSetupStatus"'),'the initial warning precedes connection status');
 const cloudMarkup=page.match(/<div class="cloud-sync">([\s\S]*?)<\/div>/)?.[1];
@@ -306,7 +306,7 @@ const picker=await read('assets/js/dungeon-preparation-ui.mjs');
 const sharedModuleVersion=app.match(/from '\.\/dungeon-core\.mjs\?v=(\d{8}\.\d+)'/)?.[1];
 assert.ok(sharedModuleVersion,'gameplay has one stable shared core version');
 for(const specifier of app.matchAll(/from ['"]\.\/([^'"]+\.mjs)(\?[^'"]*)?['"]/g)){
- const expected=specifier[1]==='dungeon-tuning.mjs'?undefined:'?v='+(['dungeon-preparation-ui.mjs','dungeon-cloud-sync.mjs','dungeon-battle-input.mjs','dungeon-combat-fx.mjs','dungeon-combat-fx-echo.mjs','dungeon-alchemy.mjs','dungeon-return-fx.mjs','dungeon-status-ui.mjs'].includes(specifier[1])?currentRelease:sharedModuleVersion);
+ const expected=specifier[1]==='dungeon-tuning.mjs'?undefined:'?v='+(['dungeon-preparation-ui.mjs','dungeon-cloud-sync.mjs','dungeon-battle-input.mjs','dungeon-combat-fx.mjs','dungeon-combat-fx-echo.mjs','dungeon-alchemy.mjs','dungeon-return-fx.mjs','dungeon-status-ui.mjs','dungeon-hd2d-config.mjs','dungeon-hd2d-animator.mjs','dungeon-hd2d-renderer.mjs'].includes(specifier[1])?currentRelease:sharedModuleVersion);
  assert.equal(specifier[2],expected,'OAuth module cache bust must preserve shared gameplay module identity: '+specifier[1]);
 }
 assert.match(core,/from '\.\/dungeon-tuning\.mjs'/);
@@ -565,37 +565,19 @@ assert.match(css,/\.battle-spells\{grid-template-columns:repeat\(5,minmax\(0,1fr
 assert.match(css,/\.battle-spells\{align-items:start\}/,'spell frames start aligned without stretching');
 assert.match(css,/\.battle-spell-frame \.battle-tile\{\s*flex:0 0 auto;height:auto;min-height:0/,'cast button sizes to its own image and 発動 label');
 assert.match(css,/\.battle-spells \.tile-cooldown\{\s*margin-top:4px/,'cast label stays just below the image');
-assert.match(css,/#battleArena \.unit\{\s*height:288px;min-height:288px;max-height:288px/,'both combatants have fixed identical desktop height');
-assert.match(css,/#battleArena \.unit\{\s*height:250px;min-height:250px;max-height:250px/,'both combatants have fixed identical mobile height');
-assert.match(css,/#battleArena \.unit-info\{\s*width:100%;min-width:0;min-height:0;flex:1;\s*display:grid;grid-template-rows:56px minmax\(0,1fr\)/,'both names reserve the exact same fixed row height');
-assert.match(css,/#battleArena \.unit-info h3\{[\s\S]*?white-space:normal;overflow-wrap:anywhere;[\s\S]*?-webkit-line-clamp:2/,'long names wrap over two lines instead of escaping the card');
-assert.match(css,/#battleArena #enemyStats,#battleArena #heroStats\{\s*width:100%;min-width:0;min-height:0;display:grid;\s*grid-template-rows:34px 34px 33px minmax\(0,1fr\)/,'both sides align HP, MP and MAG/DEF/RES rows');
-assert.match(css,/#battleArena #enemyStats,#battleArena #heroStats\{\s*min-width:0;min-height:0;flex:1;overflow:visible/,'status area stops scrolling');
-assert.match(css,/#battleArena #enemyStats>\.effects,#battleArena #heroStats>\.effects\{\s*display:flex/,'compact icons form one horizontal status row');
-assert.doesNotMatch(css,/#battleArena #enemyStats,#battleArena #heroStats\{[^}]*overflow-y:auto/,'no hidden per-combatant stats scrollbars');
-assert.match(css,/#battleArena \.combat-attributes\{\s*min-width:0;display:grid;grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/,'MAG, DEF and RES are in separate columns');
-assert.match(app,/function rowUnit\(unit\)\{[\s\S]*?class="battle-vital"[\s\S]*?class="combat-attributes"[\s\S]*?class="combat-attribute"/,'fighter HP/MP and attributes use non-wrapping, compact markup');
-
-// Portraits are smaller within the SAME fixed-height cards; reserve a physical
-// margin between glowing glyphs and two-line names on both mobile and desktop.
-assert.match(css,/#battleArena \.unit \.enemy-portrait,#battleArena \.unit \.hero-portrait\{\s*box-sizing:border-box;width:100%;height:64px;flex:0 0 64px;[\s\S]*?margin:0 0 14px;font-size:46px/,'desktop combat portraits leave 14px between icon area and names');
-assert.match(css,/#battleArena \.unit \.enemy-portrait,#battleArena \.unit \.hero-portrait\{\s*height:44px;flex-basis:44px;margin-bottom:12px;font-size:36px/,'mobile combat portraits leave a 12px gap above names');
-assert.match(css,/#battleArena \.unit\{\s*height:288px;min-height:288px;max-height:288px/,'spacing does not increase desktop fighter box height');
-assert.match(css,/#battleArena \.unit\{\s*height:250px;min-height:250px;max-height:250px/,'spacing does not increase mobile fighter box height');
-assert.match(css,/#battleArena \.unit-info\{\s*width:100%;min-width:0;min-height:0;flex:1;\s*display:grid;grid-template-rows:56px minmax\(0,1fr\)/,'left and right names and levels reserve the same row');
-assert.match(css,/#battleArena \.combatant-heading\{\s*min-width:0;display:grid;grid-template-rows:38px 18px/,'the level stays in its own row even when a name wraps');
-assert.match(css,/#battleArena \.combatant-level\{\s*display:block;min-width:0;font:600 12px\/18px/,'the level has a fixed readable line');
-assert.match(css,/#battleArena #enemyStats,#battleArena #heroStats\{\s*width:100%;min-width:0;min-height:0;display:grid;\s*grid-template-rows:34px 34px 33px minmax\(0,1fr\)/,'HP/MP and attributes stay vertically aligned');
-
-/* Glow is drawn outside the short icon track, without changing layout. */
-assert.match(css,/#battleArena \.enemy-portrait,\s*#battleArena \.hero-portrait\{\s*background:none;\s*isolation:isolate/,'remove the portrait-sized clipped radial backgrounds');
-assert.match(css,/#battleArena \.enemy-portrait::before,[\s\S]*?#battleArena \.hero-portrait::before\{\s*content:"";position:absolute;inset:-17px 0 -19px;z-index:-1/,'enemy and hero glows extend vertically without enlarging their icons');
-assert.match(css,/background:radial-gradient\(ellipse 37% 51% at 50% 61%,\s*var\(--portrait-aura\)/,'portrait glow is a soft vertical ellipse');
-assert.match(css,/#battleArena \.enemy-portrait\{--portrait-aura:rgba\(167,73,100,\.53\)\}/,'enemy keeps rosy aura');
-assert.match(css,/#battleArena \.hero-portrait\{--portrait-aura:rgba\(57,143,159,\.56\)\}/,'hero keeps cool aura');
-assert.match(css,/#battleArena \.unit\{\s*height:288px;min-height:288px;max-height:288px/,'desktop frames remain equal fixed height, slightly shorter');
-assert.match(css,/#battleArena \.unit\{\s*height:250px;min-height:250px;max-height:250px/,'mobile frames remain equal fixed height, slightly shorter');
-assert.match(css,/#battleArena #enemyStats,#battleArena #heroStats\{\s*grid-template-rows:31px 31px 33px minmax\(0,1fr\)/,'matching mobile HP, MP and attribute rows leave room for status effects');
+assert.match(page,/id="battleStageCanvas" class="battle-stage-canvas"/,'HD-2D WebGL2 stage canvas is present');
+assert.doesNotMatch(page,/class="versus"/,'VS badge removed for HD-2D battle view');
+assert.doesNotMatch(page,/class="hero-portrait"|class="enemy-portrait"/,'legacy battle portrait glyph boxes removed');
+assert.match(page,/id="heroStatuses" class="combatant-statuses"[^>]*hidden/,'hero status container floats above hero only when active');
+assert.match(page,/id="enemyStatuses" class="combatant-statuses"[^>]*hidden/,'enemy status container floats above enemy only when active');
+assert.match(css,/#battleArena\.hd2d-arena \.battle-stage-canvas\{[^}]*aspect-ratio:1672 \/ 941/,'HD-2D stage canvas preserves 16:9 ratio');
+assert.match(css,/#battleArena\.hd2d-arena \.unit-info\{[^}]*bottom:1\.8%/,'Name/Lv/HP/MP sits inside the HD-2D background below each character');
+assert.match(app,/function rowUnit\(unit\)\{[\s\S]*?return vital\('HP'[\s\S]*?vital\('MP'/,'combat HUD renders only HP and MP');
+assert.doesNotMatch(app,/class="combat-attributes"/,'MAG/DEF/RES removed from battle HUD');
+assert.match(app,/function renderUnitStatuses\(side,unit\)/,'status badges render separately above characters');
+assert.match(app,/id="avatarPicker"|renderAvatarPicker/,'16-character avatar selector is wired');
+assert.match(page,/id="avatarPicker" class="avatar-picker"/,'avatar selector markup exists in name dialog');
+assert.match(css,/\.avatar-picker\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/,'avatar picker renders compact 4-column grid');
 assert.match(css,/\.relic-card\.discovered\[data-rarity="common"\] \.relic-art\{box-shadow:none\}/,'only common loses the surrounding aura');
 assert.match(css,/\.relic-card\.discovered\[data-rarity="common"\] \.relic-glyph,[\s\S]*?\.relic-card\.discovered\[data-rarity="common"\] \.relic-rarity\{text-shadow:none\}/,'common text does not glow');
 for(const rarity of ['uncommon','rare','epic','legendary']){
