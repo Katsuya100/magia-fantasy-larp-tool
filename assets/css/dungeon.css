@@ -3255,12 +3255,12 @@ button.creator-congratulations-close{
 #battleArena.hd2d-arena .combatant-fx{
  position:absolute;inset:0;z-index:4;pointer-events:none
 }
-/* Status badges float ONLY when active, directly ABOVE the character. */
+/* Status badges float ONLY when active, bottom-anchored right ABOVE each character's pixel head top. */
 #battleArena.hd2d-arena .combatant-statuses{
- position:absolute;left:50%;top:var(--status-top,14%);z-index:6;
- transform:translate(-50%,0);
- display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:3px;
- max-width:96%;padding:2px 4px;pointer-events:auto
+ position:absolute;left:50%;top:auto;bottom:var(--status-bottom,56%);z-index:6;
+ transform:translateX(-50%);
+ display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:3px;
+ max-width:96%;padding:0 2px;pointer-events:auto
 }
 #battleArena.hd2d-arena .combatant-statuses[hidden]{display:none!important}
 /* Compact Name / Lv / HP / MP HUD plate INSIDE the background directly below each character. */
@@ -3336,7 +3336,7 @@ button.creator-congratulations-close{
  #battleArena.hd2d-arena .combatant-level{font-size:8.5px;line-height:1.15}
  #battleArena.hd2d-arena .battle-vital-label{font-size:7.5px;line-height:1.05;overflow:hidden;text-overflow:ellipsis}
  #battleArena.hd2d-arena .meter{height:3.5px}
- #battleArena.hd2d-arena .combatant-statuses{top:3%;gap:2px;padding:0}
+ #battleArena.hd2d-arena .combatant-statuses{gap:2px;padding:0}
  #battleArena.hd2d-arena .status-badge{height:18px;min-width:28px;padding:0 2px}
  #battleArena.hd2d-arena .status-glyph{font-size:11px}
  #battleArena.hd2d-arena .status-arrow{font-size:8px}
