@@ -94,8 +94,24 @@ function makeSideState(){
   visible:true,
   lastAttack:null,
   motionConfigKey:'idle',
-  boss100HideAfterMs:2800
+  boss100HideAfterMs:2800,
+  customDurations:null,
+  drainRate:1,
+  queuedAttack:null
  };
+}
+
+function buildCompressedHeadDurations(baseDurations,absorbMs,headFraction=1/3,minHeadScale=0.40){
+ const list=Array.isArray(baseDurations)&&baseDurations.length?baseDurations:[120];
+ if(!(absorbMs>0)||list.length<=1)return list.slice();
+ const frac=Math.max(0.05,Math.min(1,positiveOr(headFraction,1/3)));
+ const minScale=Math.max(0.1,Math.min(1,positiveOr(minHeadScale,0.40)));
+ const headCount=Math.max(1,Math.min(list.length,Math.round(list.length*frac)));
+ let headSum=0;
+ for(let i=0;i<headCount;i++)headSum+=list[i];
+ if(!(headSum>0))return list.slice();
+ const scale=Math.max(minScale,(headSum-absorbMs)/headSum);
+ return list.map((v,i)=>i<headCount?Math.max(1,v*scale):v);
 }
 
 export function createHd2dAnimator(manifest=null,configOverride=null){
@@ -107,6 +123,45 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
  function resolveMotionMeta(side,characterId,motion){
   const meta=getCharacterMeta(activeManifest,side,characterId);
   return meta?.motions?.[motion]||meta?.motions?.idle||{f:1,d:120};
+ }
+
+ function resolveAttackDurations(side,state,motionName=state.motion){
+  const a=animCfg();
+  const mCfg=(a.motions||{}).attack||{speed:1.0,totalDurationMs:null};
+  const meta=resolveMotionMeta(side,state.characterId,motionName);
+  return computeFrameDurations(meta,mCfg,a.globalSpeed);
+ }
+
+ function activeAttackDurations(side,state){
+  if(state.mode==='attack'&&Array.isArray(state.customDurations)&&state.customDurations.length>0){
+   return state.customDurations;
+  }
+  return resolveAttackDurations(side,state,state.motion);
+ }
+
+ function promoteQueuedAttack(side,state,initialElapsedMs=0){
+  const queued=state.queuedAttack;
+  if(!queued)return false;
+  const chain=animCfg().chain||{};
+  const baseDurations=resolveAttackDurations(side,state,queued.motion);
+  const compressed=buildCompressedHeadDurations(
+   baseDurations,
+   queued.drainBudgetMs,
+   chain.headFraction,
+   chain.minHeadScale
+  );
+  state.mode='attack';
+  state.motion=queued.motion;
+  state.motionConfigKey='attack';
+  state.loop=false;
+  state.holdLast=false;
+  state.customDurations=compressed;
+  state.drainRate=1;
+  state.queuedAttack=null;
+  state.elapsedMs=Math.max(0,initialElapsedMs);
+  state.finished=false;
+  state.visible=true;
+  return true;
  }
 
  function resolveMotionTiming(side,state){
@@ -134,9 +189,13 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
     };
    }
   }
-  const mCfg=motions[state.motionConfigKey]||{speed:1.0,totalDurationMs:null};
-  const meta=resolveMotionMeta(side,state.characterId,state.motion);
-  const durations=computeFrameDurations(meta,mCfg,a.globalSpeed);
+  const durations=state.mode==='attack'&&Array.isArray(state.customDurations)&&state.customDurations.length>0
+   ?state.customDurations
+   :computeFrameDurations(
+    resolveMotionMeta(side,state.characterId,state.motion),
+    motions[state.motionConfigKey]||{speed:1.0,totalDurationMs:null},
+    a.globalSpeed
+   );
   const {frameIndex,finished}=frameIndexAt(durations,state.elapsedMs,state.loop);
   return {
    motion:state.motion,
@@ -165,6 +224,9 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
     state.motionConfigKey='idle';
     state.loop=true;
     state.holdLast=false;
+    state.customDurations=null;
+    state.drainRate=1;
+    state.queuedAttack=null;
     state.elapsedMs=0;
     const meta=resolveMotionMeta(side,state.characterId,'idle');
     state.frameCount=Math.max(1,Math.trunc(Number(meta.f)||1));
@@ -188,13 +250,25 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
    state.finished=true;
    return;
   }
-  const info=resolveMotionTiming(side,state);
+  let info=resolveMotionTiming(side,state);
   if(state.mode==='attack'&&info.finished){
+   if(state.queuedAttack){
+    promoteQueuedAttack(side,state,0);
+    info=resolveMotionTiming(side,state);
+    state.motion=info.motion;
+    state.frameIndex=info.frameIndex;
+    state.frameCount=info.frameCount;
+    state.finished=info.finished;
+    state.visible=info.visible;
+    return;
+   }
    state.mode='idle';
    state.motion='idle';
    state.motionConfigKey='idle';
    state.loop=true;
    state.holdLast=false;
+   state.customDurations=null;
+   state.drainRate=1;
    state.elapsedMs=0;
    const idleInfo=resolveMotionTiming(side,state);
    state.frameIndex=idleInfo.frameIndex;
@@ -226,6 +300,9 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
   state.motionConfigKey='idle';
   state.loop=true;
   state.holdLast=false;
+  state.customDurations=null;
+  state.drainRate=1;
+  state.queuedAttack=null;
   state.elapsedMs=0;
   state.finished=false;
   state.visible=true;
@@ -240,11 +317,32 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
   const available=Array.isArray(meta?.attacks)&&meta.attacks.length?meta.attacks:['attack'];
   const chosen=chooseNextAttack(available,state.lastAttack,rng);
   state.lastAttack=chosen;
+  if(state.mode==='attack'&&!state.finished){
+   if(state.queuedAttack){
+    promoteQueuedAttack(side,state,0);
+   }
+   const currentDurations=activeAttackDurations(side,state);
+   const totalMs=currentDurations.reduce((acc,v)=>acc+v,0);
+   const remainingMs=Math.max(0,totalMs-state.elapsedMs);
+   if(remainingMs>8){
+    const chain=animCfg().chain||{};
+    const drainSpeed=Math.max(1,positiveOr(chain.drainSpeed,3.0));
+    const maxDrainMs=positiveOr(chain.maxDrainMs,110);
+    const drainBudgetMs=Math.min(maxDrainMs,remainingMs/drainSpeed);
+    state.drainRate=remainingMs/Math.max(1,drainBudgetMs);
+    state.queuedAttack={motion:chosen,drainBudgetMs};
+    syncDerived(side,false);
+    return chosen;
+   }
+  }
   state.mode='attack';
   state.motion=chosen;
   state.motionConfigKey='attack';
   state.loop=false;
   state.holdLast=false;
+  state.customDurations=null;
+  state.drainRate=1;
+  state.queuedAttack=null;
   state.elapsedMs=0;
   state.finished=false;
   state.visible=true;
@@ -255,6 +353,9 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
  function triggerDefeat(side,{permadeath=false,bossTier='none'}={}){
   const state=sides[side];
   if(!state||!state.characterId)return null;
+  state.customDurations=null;
+  state.drainRate=1;
+  state.queuedAttack=null;
   state.elapsedMs=0;
   state.finished=false;
   state.visible=true;
@@ -287,7 +388,23 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
   for(const side of ['hero','enemy']){
    const state=sides[side];
    if(!state.characterId)continue;
-   if(!hitStop&&!reducedMotion)state.elapsedMs+=dt;
+   if(!hitStop&&!reducedMotion){
+    if(state.mode==='attack'&&state.queuedAttack){
+     const currentDurations=activeAttackDurations(side,state);
+     const totalMs=currentDurations.reduce((acc,v)=>acc+v,0);
+     const neededAnimMs=Math.max(0,totalMs-state.elapsedMs);
+     const rate=Math.max(1,positiveOr(state.drainRate,1));
+     const realTimeToFinish=neededAnimMs/rate;
+     if(dt<realTimeToFinish){
+      state.elapsedMs+=dt*rate;
+     }else{
+      const leftoverRealMs=dt-realTimeToFinish;
+      promoteQueuedAttack(side,state,leftoverRealMs);
+     }
+    }else{
+     state.elapsedMs+=dt;
+    }
+   }
    syncDerived(side,reducedMotion);
   }
  }

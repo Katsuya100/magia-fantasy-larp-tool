@@ -71,9 +71,17 @@ export function createDefaultHd2dConfig(){
   // - Per-motion totalDurationMs overrides the motion's total length in ms (null = native GIF timing / speed).
   animation:{
    globalSpeed:1.0,
-   attackTriggerRoles:['attack','basic'],
+   attackTriggerRoles:['attack','basic','support','defense','debuff','buff'],
    // Horizontal forward lunge in 1672x941 stage px during attack (0 = in-place only, e.g. 96 restores slide).
    attackLungePx:0,
+   // Smooth attack chaining when a follow-up triggers mid-attack (e.g., buffered input at 308ms):
+   // fast-forward the remaining frames of the current attack, then compress the first 1/3 of the next.
+   chain:{
+    drainSpeed:3.0,
+    maxDrainMs:110,
+    headFraction:1/3,
+    minHeadScale:0.40
+   },
    motions:{
     idle:{speed:1.0,totalDurationMs:null},
     attack:{speed:1.0,totalDurationMs:560},

@@ -30,4 +30,15 @@ assert.match(unknown,/効果残り0回/,'invalid durations do not show NaN');
 const injection=statusBadges([{id:'unknown',attribute:'flame',kind:'buff',turns:1}], [{id:'unknown',name:'<img src=x>'}],escapeText);
 assert.doesNotMatch(injection,/title="<img/,'status labels escape HTML in title and aria');
 assert.match(injection,/&lt;img src=x&gt;/);
+// Split layout: mixed buffs and debuffs group left/right; single polarity stays flat centered
+const buffsIdx=html.indexOf('status-group-buffs');
+const debuffsIdx=html.indexOf('status-group-debuffs');
+assert.ok(buffsIdx>=0&&debuffsIdx>buffsIdx,'mixed statuses split into left buffs and right debuffs groups');
+const buffPart=html.slice(buffsIdx,debuffsIdx);
+const debuffPart=html.slice(debuffsIdx);
+assert.equal((buffPart.match(/status-buff/g)||[]).length,3,'all buffs stay in left group');
+assert.equal((buffPart.match(/status-debuff/g)||[]).length,0,'no debuffs in left group');
+assert.equal((debuffPart.match(/status-debuff/g)||[]).length,1,'all debuffs stay in right group');
+assert.doesNotMatch(statusBadges([{id:'buff_flame',attribute:'flame',kind:'buff',turns:2}],buffs,escapeText),/status-group/,'buff-only stays centered without group wrapper');
+assert.doesNotMatch(statusBadges([{id:'debuff_aqua',attribute:'aqua',kind:'debuff',turns:1}],buffs,escapeText),/status-group/,'debuff-only stays centered without group wrapper');
 console.log('PASS icon-only combat status effects, buff/debuff polarity, duration and accessible descriptions');
