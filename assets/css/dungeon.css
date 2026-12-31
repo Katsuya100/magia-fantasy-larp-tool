@@ -1130,15 +1130,15 @@ html,body{overflow-x:clip}
  animation:element-gravity-orbit .44s ease-in both
 }
 @keyframes element-gravity-crush{
- 0%{opacity:0;transform:scale(1.6)}
- 30%,65%{opacity:1}
- 86%{opacity:1;transform:scale(.24)}
- 100%{opacity:0;transform:scale(.1)}
+ 0%{opacity:0;transform:scale(.35)}
+ 58%{opacity:1;transform:scale(1.35)}
+ 86%{opacity:1;transform:scale(.22)}
+ 100%{opacity:0;transform:scale(.08)}
 }
 @keyframes element-gravity-orbit{
- 0%{opacity:0;transform:rotate(40deg) scale(1.3)}
- 45%{opacity:1;transform:rotate(170deg) scale(.85)}
- 100%{opacity:0;transform:rotate(300deg) scale(.15)}
+ 0%{opacity:0;transform:rotate(40deg) scale(.4)}
+ 55%{opacity:1;transform:rotate(180deg) scale(1.15)}
+ 100%{opacity:0;transform:rotate(320deg) scale(.15)}
 }
 /* LAW — geometric radiant seal. */
 #battleArena .spell-projectile[data-effect="attack"][data-attribute="law"] .element-flare{
@@ -3230,11 +3230,35 @@ button.creator-congratulations-close{
  position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none
 }
 #battleArena.hd2d-arena .spell-projectile{
- --flight-from:70.6%;--flight-to:25.1%;
- top:52%!important
+ --flight-from:var(--enemy-x,70.6%);--flight-to:var(--hero-x,25.1%);
+ --flight-from-y:var(--enemy-y,64%);--flight-to-y:var(--hero-y,64%);
+ top:var(--flight-from-y)
 }
 #battleArena.hd2d-arena .spell-projectile[data-side="hero"]{
- --flight-from:25.1%;--flight-to:70.6%
+ --flight-from:var(--hero-x,25.1%);--flight-to:var(--enemy-x,70.6%);
+ --flight-from-y:var(--hero-y,64%);--flight-to-y:var(--enemy-y,64%)
+}
+#battleArena.hd2d-arena .spell-projectile[data-effect="attack"]{
+ animation:hd2d-spell-projectile-flight .44s cubic-bezier(.22,.65,.27,1) both
+}
+@keyframes hd2d-spell-projectile-flight{
+ 0%{left:var(--flight-from);top:var(--flight-from-y);opacity:0;transform:translateY(6px) scale(.5)}
+ 16%{opacity:1}
+ 73%{left:var(--flight-to);top:var(--flight-to-y);opacity:1;transform:translateY(-4px) scale(1)}
+ 86%{left:var(--flight-to);top:var(--flight-to-y);opacity:1;transform:translateY(-3px) scale(1.2)}
+ 100%{left:var(--flight-to);top:var(--flight-to-y);opacity:0;transform:translateY(-3px) scale(.75)}
+}
+#battleArena.hd2d-arena .combatant-ring,
+#battleArena.hd2d-arena .combatant-burst,
+#battleArena.hd2d-arena .unit .element-flare,
+#battleArena.hd2d-arena .unit .element-trail,
+#battleArena.hd2d-arena .combatant-fx :is(.tier-seal,.tier-halo,.tier-shards),
+#battleArena.hd2d-arena .unit .combatant-fx::before,
+#battleArena.hd2d-arena .affinity-hit::before,
+#battleArena.hd2d-arena .affinity-hit::after,
+#battleArena.hd2d-arena .affinity-caption::after{
+ left:var(--fx-x,50%);
+ top:var(--fx-y,64%)
 }
 #battleArena.hd2d-arena>.unit{
  position:absolute;top:0;bottom:0;z-index:4;
@@ -3358,11 +3382,17 @@ button.creator-congratulations-close{
  #battleArena.hd2d-arena .status-turns{font-size:8px}
 }
 @media(max-width:630px){
+ #battleArena.hd2d-arena>.enemy-unit,
+ #battleArena.hd2d-arena>#enemyAffinityWord{
+  --fx-x:40.6%
+ }
  #battleArena.hd2d-arena .spell-projectile{
-  --flight-from:70.6%;--flight-to:25.1%
+  --flight-from:var(--enemy-x,70.6%);--flight-to:var(--hero-x,25.1%);
+  --flight-from-y:var(--enemy-y,64%);--flight-to-y:var(--hero-y,64%)
  }
  #battleArena.hd2d-arena .spell-projectile[data-side="hero"]{
-  --flight-from:25.1%;--flight-to:70.6%
+  --flight-from:var(--hero-x,25.1%);--flight-to:var(--enemy-x,70.6%);
+  --flight-from-y:var(--hero-y,64%);--flight-to-y:var(--enemy-y,64%)
  }
 }
 
