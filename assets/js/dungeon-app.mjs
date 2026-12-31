@@ -1,12 +1,12 @@
 import * as G from './dungeon-core.mjs?v=20261106.339';
 import {inkEnhancedAnalysis,MAGIC_INK_NAME} from './dungeon-ink.mjs?v=20261106.339';
-import {playCombatSequence,playBattleCeremony,effectCaption,effectDuration,ENEMY_FINISH_HIT_STOP_MS,attackHitAffinity,magicEffectTier,bossCeremonyTier,ceremonyDuration,treasureChestMarkup,combatPhaseDuration} from './dungeon-combat-fx.mjs?v=20261231.368';
-import {createBattleInputBuffer,canReplayBufferedBattleCommand} from './dungeon-battle-input.mjs?v=20261231.368';
-import {captureCombatFxEcho,disposeCombatEchoes} from './dungeon-combat-fx-echo.mjs?v=20261231.368';
+import {playCombatSequence,playBattleCeremony,effectCaption,effectDuration,ENEMY_FINISH_HIT_STOP_MS,attackHitAffinity,magicEffectTier,bossCeremonyTier,ceremonyDuration,treasureChestMarkup,combatPhaseDuration} from './dungeon-combat-fx.mjs?v=20261231.369';
+import {createBattleInputBuffer,canReplayBufferedBattleCommand} from './dungeon-battle-input.mjs?v=20261231.369';
+import {captureCombatFxEcho,disposeCombatEchoes} from './dungeon-combat-fx-echo.mjs?v=20261231.369';
 import {canDepartWithCircles,circleSummary,circleCardInfo,circleDetails,isRevealed,revealOnUse,newCapturedCircle,savePreanalysis,normalizeAnalysisResult,successfulDungeonAnalysis,failedDungeonAnalysis,circleEffectDetails} from './dungeon-magic-knowledge.mjs?v=20261106.339';
 import {prepareCircles,prepareItems,setSlot,pickedValues,needsEmptyCarryConfirmation,isFull,ensureItemInstances,saveCarrySlots,restoreCarrySlots,validCarrySlots} from './dungeon-loadout.mjs?v=20261106.339';
-import {spellGrid,itemGrid,alchemyItemGrid,circleChoices,itemChoices,circleEffectBadges,itemSymbol,itemEffectText,itemEffectIcons} from './dungeon-preparation-ui.mjs?v=20261231.368';
-import {alchemyAutoSelect,alchemyEntryError,alchemyCraftError,craftAlchemy} from './dungeon-alchemy.mjs?v=20261231.368';
+import {spellGrid,itemGrid,alchemyItemGrid,circleChoices,itemChoices,circleEffectBadges,itemSymbol,itemEffectText,itemEffectIcons} from './dungeon-preparation-ui.mjs?v=20261231.369';
+import {alchemyAutoSelect,alchemyEntryError,alchemyCraftError,craftAlchemy} from './dungeon-alchemy.mjs?v=20261231.369';
 import {circleListIndexes,itemListIndexes,collectionListIndexes,collectionRarityMarks} from './dungeon-list-view.mjs?v=20261106.339';
 import {relicSymbolSvg} from './dungeon-relic-symbols.mjs?v=20261106.339';
 import {newestCirclesFirst,nextCircleRegistration} from './dungeon-circle-order.mjs?v=20261106.339';
@@ -15,13 +15,13 @@ import {enemyForFight,layerForFight,shuffledLayerEnemyIds,isBonusLayer,bonusColl
 import {FIGHTS_PER_LAYER,isLayerBoss,encounterLabel,battleHeading,battleEncounter,clearedLayer,recordReturnedLayer,deepestReturnedLayer,recordReachedLayer,deepestReachedLayer,hasHundredFloorCrown,dungeonDepthBlend} from './dungeon-progress.mjs?v=20261106.339';
 import {upgradeCircle,savedUpgrade,combatSpell,upgradeStoneCost} from './dungeon-upgrades.mjs?v=20261106.339';
 import {openStore,allCircles,putCircle,deleteCircle,saveProfile,getProfile,readDungeonSnapshot,clearDungeonData,saveProfileWithCircles,saveHeirName} from './dungeon-store.mjs?v=20261106.339';
-import {initDungeonCloudSync} from './dungeon-cloud-sync.mjs?v=20261231.368';
+import {initDungeonCloudSync} from './dungeon-cloud-sync.mjs?v=20261231.369';
 import {verifyLocalSnapshot} from './dungeon-cloud-integrity.mjs?v=20261106.339';
 import {createDungeonPhotoManager} from './dungeon-photo-manager.mjs?v=20261106.339';
 import {clearLegacyThumbnailCache} from './dungeon-legacy-cache.mjs?v=20261106.339';
-import {RETURN_XP_DURATION_MS,returnXpFrame} from './dungeon-return-fx.mjs?v=20261231.368';
+import {RETURN_XP_DURATION_MS,returnXpFrame} from './dungeon-return-fx.mjs?v=20261231.369';
 import {ADVENTURER_RANKS,highestRankLayer,rankTitle,rankBadgeName,unlockedStartLayers,allowedStartLayer,recordRankCombat,rankBadgeDrop,pendingRankBadgeNames,acquireAdventurerRank} from './dungeon-ranks.mjs?v=20261106.339';
-import {statusBadges} from './dungeon-status-ui.mjs?v=20261231.368';
+import {statusBadges} from './dungeon-status-ui.mjs?v=20261231.369';
 import {supportPromptForReturn} from './dungeon-support.mjs?v=20261106.339';
 import {adventurerShareData,adventurerShareText,adventurerXUrl,paintAdventurerCard,DUNGEON_SHARE_URL} from './dungeon-share.mjs?v=20261106.339';
 import {initCircleTutorial} from './dungeon-tutorial.mjs?v=20261106.339';
@@ -33,9 +33,9 @@ import {createSuccessorProfile,legacyContents,reclaimLegacies,markCircleCreator,
 import {isDungeonNameBlocked} from './dungeon-name-filter.mjs?v=20261106.339';
 import {initCircleDrawing,drawnPower,withDrawnPowerFloor} from './dungeon-circle-draw.mjs?v=20261106.339';
 import {hideUiOverlay,showDungeonDialog,closeDungeonDialog,installDungeonDialogCancelTransitions} from './dungeon-ui-transitions.mjs?v=20261106.339';
-import {PLAYER_AVATARS,DEFAULT_PLAYER_AVATAR_ID,normalizePlayerAvatarId,getHd2dConfig} from './dungeon-hd2d-config.mjs?v=20261231.368';
-import {createHd2dAnimator} from './dungeon-hd2d-animator.mjs?v=20261231.368';
-import {createHd2dStageRenderer} from './dungeon-hd2d-renderer.mjs?v=20261231.368';
+import {PLAYER_AVATARS,DEFAULT_PLAYER_AVATAR_ID,normalizePlayerAvatarId,getHd2dConfig} from './dungeon-hd2d-config.mjs?v=20261231.369';
+import {createHd2dAnimator} from './dungeon-hd2d-animator.mjs?v=20261231.369';
+import {createHd2dStageRenderer} from './dungeon-hd2d-renderer.mjs?v=20261231.369';
 let cloudSyncController,drawingEditor,hd2dManifest=null,hd2dAnimator=null,hd2dStage=null;
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let db,profile,circles=[],masters={},slots=[],carry=[],stream=null,repairStream=null,repairCameraEpoch=0,activeAnalysis=null,picker=null,selectedStartLayer=null;
@@ -518,14 +518,21 @@ function syncHd2dStage(run){
 function renderUnitStatuses(side,unit){
  const el=$(side+'Statuses');
  if(!el)return;
- const active=Boolean(unit&&unit.hp>0&&Array.isArray(unit.statuses)&&unit.statuses.length>0);
+ const list=unit&&unit.hp>0&&Array.isArray(unit.statuses)?unit.statuses:[];
+ const active=list.length>0;
+ const isDebuff=s=>s.kind==='debuff'||String(s.id||'').startsWith('debuff_');
+ const hasBuff=active&&list.some(s=>!isDebuff(s));
+ const hasDebuff=active&&list.some(isDebuff);
+ if(el.dataset)el.dataset.layout=hasBuff&&hasDebuff?'split':'center';
  el.hidden=!active;
  if(active)syncHd2dStatusPosition(side);
  el.innerHTML=active?statusBadges(unit.statuses,masters.buffs,esc):'';
 }
 function rowUnit(unit){
  const hp=Math.max(0,100*unit.hp/unit.stats.hp),mp=Math.max(0,100*unit.mp/unit.maxMp);
- const vital=(label,current,max,percent,fillClass)=>'<div class="battle-vital"><span class="battle-vital-label">'+label+' '+current+'/'+max+'</span>'
+ const vital=(label,current,max,percent,fillClass)=>'<div class="battle-vital">'
+  +'<span class="battle-vital-tag" aria-hidden="true">'+label+'</span>'
+  +'<span class="battle-vital-label">'+label+' '+current+'/'+max+'</span>'
   +'<div class="meter"><div class="fill '+fillClass+'" style="width:'+percent+'%"></div></div></div>';
  return vital('HP',unit.hp,unit.stats.hp,hp,'')
   +vital('MP',unit.mp,unit.maxMp,mp,'mp');
@@ -749,7 +756,7 @@ async function animateBattle(steps,{logPrefix=null,initialMp=null}={}){
     actor.dataset.attribute=G.ATTRS.includes(step.attribute)?step.attribute:'law';
     actor.dataset.effect=step.role;
     actor.dataset.tier=String(magicEffectTier(step.upgradeLevel,step.role));
-    const attackRoles=getHd2dConfig().animation?.attackTriggerRoles||['attack','basic'];
+    const attackRoles=getHd2dConfig().animation?.attackTriggerRoles||['attack','basic','support','defense','debuff','buff'];
     if(attackRoles.includes(step.role))hd2dStage?.triggerAttack(step.side);
     else if(['defense','support','buff','item'].includes(step.role))hd2dStage?.triggerGuard(step.side);
     else if(step.role==='burn')hd2dStage?.triggerDebuff(step.side);
@@ -1994,6 +2001,23 @@ function updateGameModeDescription(){
   :'1人の冒険者が何度もダンジョンに挑む';
  $('gameModeWarning').hidden=!permanent;
 }
+function avatarSpriteStyle(avatarId,fill=0.84){
+ const meta=hd2dManifest?.players?.[avatarId];
+ const fw=Math.max(1,Number(meta?.fw)||240);
+ const fh=Math.max(1,Number(meta?.fh)||210);
+ const frames=Math.max(1,Number(meta?.motions?.idle?.f)||8);
+ const bbox=Array.isArray(meta?.bbox)&&meta.bbox.length===4?meta.bbox:[56,44,126,151];
+ const bw=Math.max(1,bbox[2]-bbox[0]+1);
+ const bh=Math.max(1,bbox[3]-bbox[1]+1);
+ const cx=(bbox[0]+bbox[2]+1)/2;
+ const cy=(bbox[1]+bbox[3]+1)/2;
+ const k=fill/Math.max(bw,bh);
+ const widthPct=frames*fw*k*100;
+ const heightPct=fh*k*100;
+ const leftPct=50-cx*k*100;
+ const topPct=50-cy*k*100;
+ return 'left:'+leftPct.toFixed(2)+'%;top:'+topPct.toFixed(2)+'%;width:'+widthPct.toFixed(2)+'%;height:'+heightPct.toFixed(2)+'%';
+}
 function renderAvatarPicker(selectedId){
  const pickerEl=$('avatarPicker'),inputEl=$('playerAvatarInput');
  const active=normalizePlayerAvatarId(selectedId);
@@ -2003,8 +2027,7 @@ function renderAvatarPicker(selectedId){
   const pressed=avatar.id===active?'true':'false';
   const src='assets/hd2d/sprites/'+encodeURIComponent(avatar.id)+'/idle.webp';
   return '<button type="button" class="avatar-option" data-avatar-id="'+esc(avatar.id)+'" aria-pressed="'+pressed+'" aria-label="'+esc(avatar.label)+'">'
-   +'<span class="avatar-thumb" aria-hidden="true"><img class="avatar-thumb-sprite" src="'+src+'" alt="" loading="lazy"></span>'
-   +'<span class="avatar-option-label">'+esc(avatar.label)+'</span></button>';
+   +'<span class="avatar-thumb" aria-hidden="true"><img class="avatar-thumb-sprite" src="'+src+'" style="'+avatarSpriteStyle(avatar.id,0.86)+'" alt="" loading="lazy"></span></button>';
  }).join('');
 }
 function renderProfileAvatar(){
@@ -2013,7 +2036,7 @@ function renderProfileAvatar(){
  const avatarId=normalizePlayerAvatarId(profile?.avatarId);
  const avatar=PLAYER_AVATARS.find(item=>item.id===avatarId)||PLAYER_AVATARS[0];
  const src='assets/hd2d/sprites/'+encodeURIComponent(avatar.id)+'/idle.webp';
- seal.innerHTML='<span class="portrait-avatar-wrap" aria-label="'+esc(avatar.label)+'"><img class="portrait-avatar-sprite" src="'+src+'" alt=""></span>';
+ seal.innerHTML='<span class="portrait-avatar-wrap" aria-label="'+esc(avatar.label)+'"><img class="portrait-avatar-sprite" src="'+src+'" style="'+avatarSpriteStyle(avatar.id,0.84)+'" alt=""></span>';
 }
 function openNameDialog(required){
  const dialog=$('nameDialog');

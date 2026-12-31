@@ -3263,13 +3263,22 @@ button.creator-congratulations-close{
  max-width:96%;padding:0 2px;pointer-events:auto
 }
 #battleArena.hd2d-arena .combatant-statuses[hidden]{display:none!important}
-/* Compact Name / Lv / HP / MP HUD plate INSIDE the background directly below each character. */
+#battleArena.hd2d-arena .combatant-statuses[data-layout="split"]{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+ align-items:end;column-gap:4px;row-gap:0;width:96%;max-width:96%;padding:0
+}
+#battleArena.hd2d-arena .status-group{
+ display:flex;flex-direction:column;justify-content:flex-end;gap:3px;min-width:0
+}
+#battleArena.hd2d-arena .status-group-buffs{align-items:flex-end}
+#battleArena.hd2d-arena .status-group-debuffs{align-items:flex-start}
+/* Compact Name / Lv / HP[bar] / MP[bar] HUD plate INSIDE the background directly below each character. */
 #battleArena.hd2d-arena .unit-info{
  position:absolute;left:50%;bottom:1.8%;z-index:6;
  transform:translateX(-50%);
  box-sizing:border-box;
- display:flex!important;flex-direction:column;justify-content:center;gap:2px;
- width:min(64%,196px);height:auto;min-width:0;min-height:0;
+ display:flex!important;flex-direction:column;justify-content:center;gap:3px;
+ width:min(50%,148px);height:auto;min-width:0;min-height:0;
  padding:4px 7px 5px;border-radius:6px;
  background:linear-gradient(180deg,rgba(8,10,18,0.62),rgba(8,10,18,0.82));
  border:1px solid rgba(231,184,103,0.24);
@@ -3296,20 +3305,23 @@ button.creator-congratulations-close{
 }
 #battleArena.hd2d-arena #heroStats,
 #battleArena.hd2d-arena #enemyStats{
- display:flex!important;flex-direction:column;gap:2px;
+ display:flex!important;flex-direction:column;gap:3px;
  width:100%;min-width:0;min-height:0;flex:0 0 auto;overflow:visible
 }
 #battleArena.hd2d-arena .battle-vital{
- display:flex;flex-direction:column;gap:1px;margin:0
+ display:flex;flex-direction:row;align-items:center;gap:5px;margin:0
+}
+#battleArena.hd2d-arena .battle-vital-tag{
+ flex:0 0 auto;width:18px;
+ font:700 9.5px/1 var(--roman);letter-spacing:.02em;
+ color:#e8d9b8;text-shadow:0 1px 2px #000
 }
 #battleArena.hd2d-arena .battle-vital-label{
- display:flex;justify-content:space-between;align-items:center;
- font-size:clamp(9px,1.05vw,11px);font-weight:600;line-height:1.1;
- color:#f4ead5;font-variant-numeric:tabular-nums;
- text-shadow:0 1px 2px #000;white-space:nowrap
+ position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+ overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0
 }
 #battleArena.hd2d-arena .meter{
- height:5px;border:1px solid rgba(220,190,130,0.45);border-radius:999px;
+ flex:1 1 auto;min-width:0;height:6px;border:1px solid rgba(220,190,130,0.45);border-radius:999px;
  background:rgba(7,10,18,0.9);overflow:hidden
 }
 #battleArena.hd2d-arena .affinity-caption{
@@ -3326,17 +3338,20 @@ button.creator-congratulations-close{
  #battleArena.hd2d-arena>.hero-unit{left:1.5%;width:47%}
  #battleArena.hd2d-arena>.enemy-unit{left:51.5%;width:47%}
  #battleArena.hd2d-arena .unit-info{
-  bottom:2px;width:min(86%,134px);padding:2px 5px 3px;gap:1px;border-radius:4px
+  bottom:2px;width:min(74%,110px);padding:3px 5px 4px;gap:2px;border-radius:4px
  }
  #battleArena.hd2d-arena #heroStats,
  #battleArena.hd2d-arena #enemyStats{
-  display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;gap:4px
+  display:flex!important;flex-direction:column;gap:2px
  }
+ #battleArena.hd2d-arena .battle-vital{gap:4px}
+ #battleArena.hd2d-arena .battle-vital-tag{width:14px;font-size:7.5px}
  #battleArena.hd2d-arena .unit-info h3{height:auto;min-height:0;font-size:9.5px;line-height:1.15}
  #battleArena.hd2d-arena .combatant-level{font-size:8.5px;line-height:1.15}
- #battleArena.hd2d-arena .battle-vital-label{font-size:7.5px;line-height:1.05;overflow:hidden;text-overflow:ellipsis}
- #battleArena.hd2d-arena .meter{height:3.5px}
+ #battleArena.hd2d-arena .meter{height:4.5px}
  #battleArena.hd2d-arena .combatant-statuses{gap:2px;padding:0}
+ #battleArena.hd2d-arena .combatant-statuses[data-layout="split"]{width:98%;max-width:98%;column-gap:3px}
+ #battleArena.hd2d-arena .status-group{gap:2px}
  #battleArena.hd2d-arena .status-badge{height:18px;min-width:28px;padding:0 2px}
  #battleArena.hd2d-arena .status-glyph{font-size:11px}
  #battleArena.hd2d-arena .status-arrow{font-size:8px}
@@ -3356,12 +3371,12 @@ button.creator-congratulations-close{
 .avatar-choice-label{display:block;font-size:13px;color:var(--soft);margin-bottom:6px}
 .avatar-picker{
  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;
- max-height:300px;overflow-y:auto;padding:4px;
+ max-height:320px;overflow-y:auto;padding:4px;
  border:1px solid var(--border);border-radius:8px;background:#0e1220cc
 }
 .avatar-option{
- display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;
- min-width:0;padding:5px 3px 4px!important;
+ display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:0;
+ min-width:0;padding:4px!important;
  border:1px solid rgba(220,185,120,0.35)!important;border-radius:6px;
  background:linear-gradient(145deg,#202135,#111626)!important;
  color:var(--pale)!important;box-shadow:none!important;cursor:pointer
@@ -3372,7 +3387,7 @@ button.creator-congratulations-close{
  box-shadow:0 0 12px rgba(240,196,110,0.45),inset 0 0 0 1px #ffe5a6!important
 }
 .avatar-thumb{
- position:relative;display:block;width:54px;height:54px;overflow:hidden;
+ position:relative;display:block;width:60px;height:60px;overflow:hidden;
  border-radius:4px;background:radial-gradient(circle,#36304c,#101320)
 }
 .avatar-thumb-sprite{
@@ -3380,12 +3395,6 @@ button.creator-congratulations-close{
  width:1440%;height:158%;max-width:none;
  image-rendering:pixelated;pointer-events:none
 }
-.avatar-option-label{
- display:block;width:100%;font-size:9px;font-weight:600;line-height:1.15;
- text-align:center;color:var(--soft);
- white-space:nowrap;overflow:hidden;text-overflow:ellipsis
-}
-.avatar-option[aria-pressed="true"] .avatar-option-label{color:var(--gold)}
 .portrait-seal .portrait-avatar-wrap{
  position:relative;width:82%;height:82%;overflow:hidden;border-radius:50%
 }
@@ -3396,6 +3405,5 @@ button.creator-congratulations-close{
 }
 @media(max-width:480px){
  .avatar-picker{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
- .avatar-thumb{width:44px;height:44px}
- .avatar-option-label{font-size:8px}
+ .avatar-thumb{width:50px;height:50px}
 }

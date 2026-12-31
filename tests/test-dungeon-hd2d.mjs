@@ -12,6 +12,9 @@ assert.equal(normalizePlayerAvatarId('PC_PALADIN_F'),'PC_PALADIN_F');
 assert.equal(normalizePlayerAvatarId('INVALID_ID'),'PC_WIZARD_M');
 assert.equal(HD2D_CONFIG.animation.attackLungePx,0,'attack horizontal slide is temporarily disabled');
 assert.equal(typeof HD2D_CONFIG.statusBadgeGapPct,'number','statusBadgeGapPct is defined');
+for(const role of ['attack','basic','support','defense','debuff','buff']){
+ assert.ok(HD2D_CONFIG.animation.attackTriggerRoles.includes(role),'attackTriggerRoles includes '+role);
+}
 
 // Headless renderer preload API safety check
 const headlessStage=createHd2dStageRenderer({canvas:{getContext:()=>null,width:0,height:0},manifest:{players:{},enemies:{},fogColors:{}},animator:createHd2dAnimator({players:{},enemies:{}})});
@@ -85,6 +88,51 @@ anim.advance(10);
 assert.equal(anim.snapshot('hero').motion,'idle','returns to idle when attack finishes');
 const a2=anim.triggerAttack('hero',()=>0);
 assert.notEqual(a2,a1,'second consecutive attack differs from first');
+
+// Buffered pre-input attack chaining at 308ms: fast-forward drain + compress next head 1/3
+anim.resetToIdle('hero');
+const c1=anim.triggerAttack('hero',()=>0);
+anim.advance(308);
+const c2=anim.triggerAttack('hero',()=>0);
+assert.notEqual(c2,c1,'chained attack picks different variant');
+assert.equal(anim.snapshot('hero').motion,c1,'does not hard-cut current attack on trigger');
+let sawIdleBetween=false,transitionedAt=null,idleReturnedAt=null,seenC1Frames=new Set();
+for(let t=16;t<=700;t+=16){
+ anim.advance(16);
+ const snap=anim.snapshot('hero');
+ if(snap.motion===c1)seenC1Frames.add(snap.frameIndex);
+ if(snap.motion===c2&&transitionedAt===null)transitionedAt=t;
+ if(snap.motion==='idle'){
+  if(transitionedAt===null)sawIdleBetween=true;
+  else if(idleReturnedAt===null)idleReturnedAt=t;
+ }
+}
+assert.equal(sawIdleBetween,false,'no idle flicker between drained attack and chained attack');
+assert.ok(seenC1Frames.size>=2,'drains through remaining frames of first attack');
+assert.ok(transitionedAt!==null&&transitionedAt<=110,'drain finishes within ~84-110ms window');
+assert.ok(idleReturnedAt!==null&&Math.abs(idleReturnedAt-560)<=20,'total chained window aligns cleanly with ~560ms (got '+idleReturnedAt+')');
+
+// 3 consecutive pre-input attacks at 308ms intervals stay drift-free and never repeat variants
+anim.resetToIdle('hero');
+let prevVar=anim.triggerAttack('hero',()=>0);
+for(let k=0;k<3;k++){
+ anim.advance(308);
+ const nextVar=anim.triggerAttack('hero',()=>0.5);
+ assert.notEqual(nextVar,prevVar,'consecutive chained attack differs');
+ prevVar=nextVar;
+}
+anim.advance(900);
+assert.equal(anim.snapshot('hero').motion,'idle','chained sequence settles cleanly back to idle');
+
+// Defeat during active drain immediately cancels queued attack
+anim.resetToIdle('hero');
+anim.triggerAttack('hero',()=>0);
+anim.advance(308);
+anim.triggerAttack('hero',()=>0);
+anim.triggerDefeat('hero',{permadeath:false});
+assert.equal(anim.snapshot('hero').motion,'defeat_kneel','defeat cancels active drain immediately');
+anim.advance(300);
+assert.equal(anim.snapshot('hero').motion,'defeat_kneel','queued attack never overrides defeat');
 
 // Hero casual vs permadeath defeat holds last frame
 anim.triggerDefeat('hero',{permadeath:false});
