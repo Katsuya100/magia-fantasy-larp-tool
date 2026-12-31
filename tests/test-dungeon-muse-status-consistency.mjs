@@ -65,14 +65,17 @@ try{
  assert.match($('collectionProgress').innerHTML,/220 \/ 300/,'discovery summary is computed from all 220 saved types');
  assert.equal(($('collectionGrid').innerHTML.match(/class="relic-card discovered"/g)||[]).length,220,
   'collection summary and discovered cards are one consistent saved set');
- assert.match($('heroStats').innerHTML,/status-debuff/,'burn is initially visible');
+ assert.equal($('heroStatuses').hidden,false,'burn status container is shown above hero');
+ assert.match($('heroStatuses').innerHTML,/status-debuff/,'burn is initially visible');
  assert.doesNotMatch($('battleItems').innerHTML,/no-effect/,'the matching cleanser is available before the burn expires');
  const ongoing=doc.click(button({cast:'0'}));
  await Promise.resolve();
  assert.match($('battleItems').innerHTML,/no-effect/,'spent final burn cannot be cleansed');
- assert.doesNotMatch($('heroStats').innerHTML,/status-debuff/,
+ assert.equal($('heroStatuses').hidden,true,'finished debuff hides the status container');
+ assert.doesNotMatch($('heroStatuses').innerHTML,/status-debuff/,
   'a finished debuff must not still be shown while the matching cleanser is disabled');
  await ongoing;
- assert.doesNotMatch($('heroStats').innerHTML,/status-debuff/,'expired burn stays absent after combat animation');
+ assert.equal($('heroStatuses').hidden,true,'expired burn keeps the status container hidden');
+ assert.doesNotMatch($('heroStatuses').innerHTML,/status-debuff/,'expired burn stays absent after combat animation');
  console.log('PASS Muse healing delta, discovery count and debuff/item status synchronization');
 }finally{env.restore();}

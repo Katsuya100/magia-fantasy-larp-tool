@@ -317,9 +317,10 @@ export async function saveProfileWithCircles(db,profile,added=[],removed=[]){
 }
 // Commit a successor name and its new integrity seal in one small transaction.
 // No legacy photograph is re-serialized or copied by this path.
-export function saveHeirName(db,name){
+export function saveHeirName(db,name,avatarId=undefined){
  const trimmed=typeof name==='string'?name.trim():'';
  if(!trimmed||trimmed.length>20)return Promise.reject(Error('1〜20文字の名前を入力してください。'));
+ const hasAvatar=typeof avatarId==='string'&&avatarId.length>0;
   return withLiveDatabase(db,live=>new Promise((resolve,reject)=>{
   try{
    const tx=checkedTransaction(live,STORES,'readwrite');
@@ -335,9 +336,9 @@ export function saveHeirName(db,name){
       throw Error('保存データの整合性が一致しません。復元が必要です。');
      const nextRevision=(Number.isSafeInteger(previous.saveRevision)?previous.saveRevision:0)+1;
      if(!Number.isSafeInteger(nextRevision))throw Error('セーブの改訂番号が上限を超えました。');
-     const next={...previous,name:trimmed,awaitingHeir:false,permadeath:true,saveRevision:nextRevision};
+     const next={...previous,name:trimmed,awaitingHeir:false,permadeath:true,saveRevision:nextRevision,...(hasAvatar?{avatarId}:{})};
      withPlayId(next);
-     const nameOverlay={name:trimmed,awaitingHeir:false,permadeath:true,saveRevision:nextRevision};
+     const nameOverlay={name:trimmed,awaitingHeir:false,permadeath:true,saveRevision:nextRevision,...(hasAvatar?{avatarId}:{})};
      if(!raw.playId)nameOverlay.playId=next.playId;
      const savedAt=Math.max(Date.now(),Number(seal?.savedAt||0)+1);
      settings.put(nameOverlay,HEIR_NAME_KEY);
