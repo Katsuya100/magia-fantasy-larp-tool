@@ -59,17 +59,30 @@ try{
  const $=id=>env.document.getElementById(id);
  for(let i=0;i<400&&!$('startupMask').hidden;i++)await new Promise(resolve=>setTimeout(resolve,20));
  assert.equal($('startupMask').hidden,true,'the heir save loads');
- // The available magic remains lost, so trigger name save instead of equipment.
- factory.failIntegrityWrites=true;
- await env.document.click({disabled:false,dataset:{action:'rename'},closest(){return this;}});
- $('playerNameInput').value='三代目';
+ assert.doesNotMatch($('playerStats').innerHTML,/data-action="rename"/,'living permadeath heir cannot rename');
+}finally{env.restore();}
+
+const casualFactory=fakeIndexedDB(),casualDb=await openStore(casualFactory);
+await saveProfile(casualDb,{name:'初代',level:1,xp:0,base:{hp:100,mag:10,def:7,res:7},returns:0,attempts:0,
+ tutorialDone:true,inventory:[],obtainedItemIds:[],collection:{},defeatedBosses:{},adventurerRank:0,
+ deepestReturnedLayer:0,magicStones:0,slots:[null,null,null,null,null],permadeath:false,awaitingHeir:false,
+ legacies:[],run:null});
+const casualEnv=fakeDungeonBrowser({factory:casualFactory});
+try{
+ await import('../assets/js/dungeon-app.mjs?integration=atomic-save-error-dialog-casual');
+ const $=id=>casualEnv.document.getElementById(id);
+ for(let i=0;i<400&&!$('startupMask').hidden;i++)await new Promise(resolve=>setTimeout(resolve,20));
+ assert.equal($('startupMask').hidden,true,'the casual save loads');
+ casualFactory.failIntegrityWrites=true;
+ await casualEnv.document.click({disabled:false,dataset:{action:'rename'},closest(){return this;}});
+ $('playerNameInput').value='二代目';
  await $('nameForm').fire('submit');
  assert.equal($('saveErrorDialog').open,true,'save failure gets a modal');
  assert.match($('saveErrorMessage').textContent,/名前の保存に失敗|冒険者名の保存に失敗/);
  await $('closeSaveError').fire('click');
  assert.equal($('saveErrorDialog').open,false,'the modal requires acknowledgement');
- factory.failIntegrityWrites=false;
-}finally{env.restore();}
+ casualFactory.failIntegrityWrites=false;
+}finally{casualEnv.restore();}
 console.log('PASS single-transaction permadeath and edits, no photo copies, rollback, visible failure dialog');
 
 

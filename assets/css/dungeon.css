@@ -3276,6 +3276,16 @@ button.creator-congratulations-close{
 }
 #battleArena.hd2d-arena .enemy-unit[data-entering="true"]::after{content:none!important;display:none!important}
 #battleArena.hd2d-arena .enemy-unit[data-defeated="true"]{visibility:hidden;pointer-events:none}
+#battleArena.hd2d-arena[data-boss-ceremony="none"] .enemy-unit[data-dying="true"] .unit-info{
+ animation:hd2d-enemy-info-fade 1.12s ease-out both
+}
+@keyframes hd2d-enemy-info-fade{
+ 0%,56%{opacity:1}
+ 96%,100%{opacity:0}
+}
+@media(prefers-reduced-motion:reduce){
+ #battleArena.hd2d-arena[data-boss-ceremony="none"] .enemy-unit[data-dying="true"] .unit-info{animation:none}
+}
 #battleArena.hd2d-arena .combatant-fx{
  position:absolute;inset:0;z-index:4;pointer-events:none
 }
@@ -3302,7 +3312,7 @@ button.creator-congratulations-close{
  transform:translateX(-50%);
  box-sizing:border-box;
  display:flex!important;flex-direction:column;justify-content:center;gap:3px;
- width:min(50%,148px);height:auto;min-width:0;min-height:0;
+ width:max-content;min-width:min(50%,148px);max-width:96%;height:auto;min-height:0;
  padding:4px 7px 5px;border-radius:6px;
  background:linear-gradient(180deg,rgba(8,10,18,0.62),rgba(8,10,18,0.82));
  border:1px solid rgba(231,184,103,0.24);
@@ -3362,8 +3372,9 @@ button.creator-congratulations-close{
  #battleArena.hd2d-arena>.hero-unit{left:1.5%;width:47%}
  #battleArena.hd2d-arena>.enemy-unit{left:51.5%;width:47%}
  #battleArena.hd2d-arena .unit-info{
-  bottom:2px;width:min(74%,110px);padding:3px 5px 4px;gap:2px;border-radius:4px
+  bottom:2px;width:max-content;min-width:min(74%,110px);max-width:98%;padding:3px 5px 4px;gap:2px;border-radius:4px
  }
+ #battleArena.hd2d-arena .combatant-heading{gap:4px}
  #battleArena.hd2d-arena #heroStats,
  #battleArena.hd2d-arena #enemyStats{
   display:flex!important;flex-direction:column;gap:2px
@@ -3432,6 +3443,19 @@ button.creator-congratulations-close{
  position:absolute;left:-14%;top:-18%;display:block;
  width:1440%;height:158%;max-width:none;
  image-rendering:pixelated;pointer-events:none
+}
+.avatar-thumb-sprite,
+.portrait-seal .portrait-avatar-sprite{
+ animation:hd2d-sprite-idle-strip var(--sprite-duration,960ms) steps(8,end) infinite;
+ will-change:transform
+}
+@keyframes hd2d-sprite-idle-strip{
+ from{transform:translate3d(0,0,0)}
+ to{transform:translate3d(-100%,0,0)}
+}
+@media(prefers-reduced-motion:reduce){
+ .avatar-thumb-sprite,
+ .portrait-seal .portrait-avatar-sprite{animation:none;will-change:auto}
 }
 @media(max-width:480px){
  .avatar-picker{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}

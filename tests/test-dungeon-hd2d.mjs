@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {readFile,stat} from 'node:fs/promises';
 import {PLAYER_AVATARS,DEFAULT_PLAYER_AVATAR_ID,normalizePlayerAvatarId,createDefaultHd2dConfig,HD2D_CONFIG} from '../assets/js/dungeon-hd2d-config.mjs';
 import {createHd2dAnimator,computeFrameDurations,chooseNextAttack} from '../assets/js/dungeon-hd2d-animator.mjs';
-import {createHd2dStageRenderer} from '../assets/js/dungeon-hd2d-renderer.mjs';
+import {createHd2dStageRenderer,computeCharacterMotion} from '../assets/js/dungeon-hd2d-renderer.mjs';
 import * as G from '../assets/js/dungeon-core.mjs';
 
 // 1. Config & avatar defaults
@@ -220,4 +220,18 @@ const oniTop=boundsStage.getUnitScreenBounds('enemy').topPct;
 boundsStage.setEnemy('boss_l100');
 const demonTop=boundsStage.getUnitScreenBounds('enemy').topPct;
 assert.ok(demonTop<oniTop&&oniTop<hTop&&hTop<slimeTop,'status anchor topPct follows exact pixel heights: boss_l100 < boss_l001 < wizard < slime');
+assert.ok(HD2D_CONFIG.animation.enemyDeathFade.startRatio>0&&HD2D_CONFIG.animation.enemyDeathFade.startRatio<HD2D_CONFIG.animation.enemyDeathFade.endRatio&&HD2D_CONFIG.animation.enemyDeathFade.endRatio<=1,'enemyDeathFade window is valid');
+const enemyDeathCue={kind:'death-normal',startMs:0,duration:1120};
+const dStart=computeCharacterMotion('enemy',enemyDeathCue,300,false,0,HD2D_CONFIG.animation.enemyDeathFade);
+assert.equal(dStart.opacity,1,'enemy remains opaque during initial collapse');
+assert.equal(dStart.shadowAlpha,1,'enemy shadow remains opaque during initial collapse');
+const dMid=computeCharacterMotion('enemy',enemyDeathCue,850,false,0,HD2D_CONFIG.animation.enemyDeathFade);
+assert.ok(dMid.opacity>0&&dMid.opacity<1,'enemy fades smoothly during final phase');
+assert.equal(dMid.shadowAlpha,dMid.opacity,'enemy shadow fades in sync with sprite');
+const dEnd=computeCharacterMotion('enemy',enemyDeathCue,1090,false,0,HD2D_CONFIG.animation.enemyDeathFade);
+assert.equal(dEnd.opacity,0,'enemy reaches full transparency before removal');
+assert.equal(dEnd.shadowAlpha,0,'enemy shadow reaches full transparency before removal');
+const hEnd=computeCharacterMotion('hero',enemyDeathCue,1090,false,0,HD2D_CONFIG.animation.enemyDeathFade);
+assert.equal(hEnd.opacity,1,'hero defeat pose stays visible without fading out');
+assert.equal(hEnd.shadowAlpha,1,'hero shadow stays visible on defeat');
 console.log('PASS HD-2D config, animator state machine, 100 backgrounds, 16 players, and 500 enemies verified');

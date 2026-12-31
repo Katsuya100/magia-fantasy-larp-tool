@@ -236,7 +236,7 @@ function computeSpriteScale(meta,cfg){
  return Math.min(base,maxH/bh,maxW/bw);
 }
 
-function computeCharacterMotion(side,cue,elapsedMs,reducedMotion,lungePx=96){
+export function computeCharacterMotion(side,cue,elapsedMs,reducedMotion,lungePx=96,enemyDeathFade={startRatio:0.56,endRatio:0.96}){
  let tx=0,ty=0,scaleX=1,scaleY=1,rotDeg=0,brightness=1,grayscale=0,opacity=1,shadowScale=1,shadowAlpha=1;
  if(reducedMotion||!cue)return {tx,ty,scaleX,scaleY,rotDeg,brightness,grayscale,opacity,shadowScale,shadowAlpha};
  const t=Math.max(0,elapsedMs-cue.startMs);
@@ -396,7 +396,22 @@ function computeCharacterMotion(side,cue,elapsedMs,reducedMotion,lungePx=96){
   }
   shadowAlpha=opacity;
  }else if(cue.kind==='death-normal'){
-  grayscale=0.18;
+  if(side==='enemy'){
+   const dur=cue.duration||1120;
+   const p=clamp(t/dur,0,1);
+   const start=clamp(Number(enemyDeathFade?.startRatio??0.56),0,0.95);
+   const end=clamp(Number(enemyDeathFade?.endRatio??0.96),start+0.01,1);
+   grayscale=lerp(0,0.22,clamp(p/Math.max(0.01,start),0,1));
+   if(p>=end){
+    opacity=0;
+   }else if(p>start){
+    const k=(p-start)/(end-start);
+    opacity=1-(k*k*(3-2*k));
+   }
+   shadowAlpha=opacity;
+  }else{
+   grayscale=0.18;
+  }
  }
 
  // Overlay hit-shake envelope when also rushing (simultaneous attack+hit).
@@ -697,7 +712,7 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
    const res=getResource(spriteUrl(snap.characterId,snap.motion),true);
    if(!res.loaded||!res.tex)continue;
    const place=unitPlacement(side,snap.characterId,c);
-   const motion=computeCharacterMotion(side,cues[side],clockMs,reduced,Number(c.animation?.attackLungePx??96));
+   const motion=computeCharacterMotion(side,cues[side],clockMs,reduced,Number(c.animation?.attackLungePx??96),c.animation?.enemyDeathFade);
    if(motion.opacity<=0.005)continue;
    drawList.push({side,snap,res,place,motion});
   }
@@ -860,7 +875,7 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
    const res=getResource(spriteUrl(snap.characterId,snap.motion),true);
    if(!res.loaded||!res.img)continue;
    const place=unitPlacement(side,snap.characterId,c);
-   const motion=computeCharacterMotion(side,cues[side],clockMs,reduced,Number(c.animation?.attackLungePx??96));
+   const motion=computeCharacterMotion(side,cues[side],clockMs,reduced,Number(c.animation?.attackLungePx??96),c.animation?.enemyDeathFade);
    if(motion.opacity<=0.005)continue;
    const srcW=place.fw,srcH=place.fh;
    ctx2d.save();

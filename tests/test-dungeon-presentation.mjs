@@ -572,12 +572,15 @@ assert.match(page,/id="heroStatuses" class="combatant-statuses"[^>]*hidden/,'her
 assert.match(page,/id="enemyStatuses" class="combatant-statuses"[^>]*hidden/,'enemy status container floats above enemy only when active');
 assert.match(css,/#battleArena\.hd2d-arena \.battle-stage-canvas\{[^}]*aspect-ratio:1672 \/ 941/,'HD-2D stage canvas preserves 16:9 ratio');
 assert.match(css,/#battleArena\.hd2d-arena \.unit-info\{[^}]*bottom:1\.8%/,'Name/Lv/HP/MP sits inside the HD-2D background below each character');
+assert.match(css,/#battleArena\.hd2d-arena \.unit-info\{[^}]*width:max-content;[^}]*min-width:min\(50%,148px\);[^}]*max-width:96%/,'HD-2D battle HUD card stretches for long names without overflowing its lane');
 assert.match(app,/function rowUnit\(unit\)\{[\s\S]*?return vital\('HP'[\s\S]*?vital\('MP'/,'combat HUD renders only HP and MP');
 assert.doesNotMatch(app,/class="combat-attributes"/,'MAG/DEF/RES removed from battle HUD');
 assert.match(app,/function renderUnitStatuses\(side,unit\)/,'status badges render separately above characters');
 assert.match(app,/id="avatarPicker"|renderAvatarPicker/,'16-character avatar selector is wired');
 assert.match(page,/id="avatarPicker" class="avatar-picker"/,'avatar selector markup exists in name dialog');
 assert.match(css,/\.avatar-picker\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/,'avatar picker renders compact 4-column grid');
+assert.match(css,/\.avatar-thumb-sprite,\s*\.portrait-seal \.portrait-avatar-sprite\{[^}]*animation:hd2d-sprite-idle-strip var\(--sprite-duration,960ms\) steps\(8,end\) infinite/,'avatar picker and profile portrait loop idle strip frames');
+assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\s*\.avatar-thumb-sprite,\s*\.portrait-seal \.portrait-avatar-sprite\{animation:none/,'avatar idle animation respects prefers-reduced-motion');
 assert.match(css,/\.relic-card\.discovered\[data-rarity="common"\] \.relic-art\{box-shadow:none\}/,'only common loses the surrounding aura');
 assert.match(css,/\.relic-card\.discovered\[data-rarity="common"\] \.relic-glyph,[\s\S]*?\.relic-card\.discovered\[data-rarity="common"\] \.relic-rarity\{text-shadow:none\}/,'common text does not glow');
 for(const rarity of ['uncommon','rare','epic','legendary']){
