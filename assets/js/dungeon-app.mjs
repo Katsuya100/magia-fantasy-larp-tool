@@ -1,12 +1,12 @@
 import * as G from './dungeon-core.mjs?v=20261106.339';
 import {inkEnhancedAnalysis,MAGIC_INK_NAME} from './dungeon-ink.mjs?v=20261106.339';
-import {playCombatSequence,playBattleCeremony,effectCaption,effectDuration,ENEMY_FINISH_HIT_STOP_MS,attackHitAffinity,magicEffectTier,bossCeremonyTier,ceremonyDuration,treasureChestMarkup,combatPhaseDuration,fatalSide} from './dungeon-combat-fx.mjs?v=20270101.380';
-import {createBattleInputBuffer,canReplayBufferedBattleCommand} from './dungeon-battle-input.mjs?v=20270101.380';
-import {captureCombatFxEcho,disposeCombatEchoes} from './dungeon-combat-fx-echo.mjs?v=20270101.380';
+import {playCombatSequence,playBattleCeremony,effectCaption,effectDuration,ENEMY_FINISH_HIT_STOP_MS,attackHitAffinity,magicEffectTier,bossCeremonyTier,ceremonyDuration,treasureChestMarkup,combatPhaseDuration,fatalSide} from './dungeon-combat-fx.mjs?v=20270102.381';
+import {createBattleInputBuffer,canReplayBufferedBattleCommand} from './dungeon-battle-input.mjs?v=20270102.381';
+import {captureCombatFxEcho,disposeCombatEchoes} from './dungeon-combat-fx-echo.mjs?v=20270102.381';
 import {canDepartWithCircles,circleSummary,circleCardInfo,circleDetails,isRevealed,revealOnUse,newCapturedCircle,savePreanalysis,normalizeAnalysisResult,successfulDungeonAnalysis,failedDungeonAnalysis,circleEffectDetails} from './dungeon-magic-knowledge.mjs?v=20261106.339';
 import {prepareCircles,prepareItems,setSlot,pickedValues,needsEmptyCarryConfirmation,isFull,ensureItemInstances,saveCarrySlots,restoreCarrySlots,validCarrySlots} from './dungeon-loadout.mjs?v=20261106.339';
-import {spellGrid,itemGrid,alchemyItemGrid,circleChoices,itemChoices,circleEffectBadges,itemSymbol,itemEffectText,itemEffectIcons} from './dungeon-preparation-ui.mjs?v=20270101.380';
-import {alchemyAutoSelect,alchemyEntryError,alchemyCraftError,craftAlchemy} from './dungeon-alchemy.mjs?v=20270101.380';
+import {spellGrid,itemGrid,alchemyItemGrid,circleChoices,itemChoices,circleEffectBadges,itemSymbol,itemEffectText,itemEffectIcons} from './dungeon-preparation-ui.mjs?v=20270102.381';
+import {alchemyAutoSelect,alchemyEntryError,alchemyCraftError,craftAlchemy} from './dungeon-alchemy.mjs?v=20270102.381';
 import {circleListIndexes,itemListIndexes,collectionListIndexes,collectionRarityMarks} from './dungeon-list-view.mjs?v=20261106.339';
 import {relicSymbolSvg} from './dungeon-relic-symbols.mjs?v=20261106.339';
 import {newestCirclesFirst,nextCircleRegistration} from './dungeon-circle-order.mjs?v=20261106.339';
@@ -15,28 +15,28 @@ import {enemyForFight,layerForFight,shuffledLayerEnemyIds,isBonusLayer,bonusColl
 import {FIGHTS_PER_LAYER,isLayerBoss,encounterLabel,battleHeading,battleEncounter,clearedLayer,recordReturnedLayer,deepestReturnedLayer,recordReachedLayer,deepestReachedLayer,hasHundredFloorCrown,dungeonDepthBlend} from './dungeon-progress.mjs?v=20261106.339';
 import {upgradeCircle,savedUpgrade,combatSpell,upgradeStoneCost} from './dungeon-upgrades.mjs?v=20261106.339';
 import {openStore,allCircles,putCircle,deleteCircle,saveProfile,getProfile,readDungeonSnapshot,clearDungeonData,saveProfileWithCircles,saveHeirName} from './dungeon-store.mjs?v=20261106.339';
-import {initDungeonCloudSync} from './dungeon-cloud-sync.mjs?v=20270101.380';
+import {initDungeonCloudSync} from './dungeon-cloud-sync.mjs?v=20270102.381';
 import {verifyLocalSnapshot} from './dungeon-cloud-integrity.mjs?v=20261106.339';
 import {createDungeonPhotoManager} from './dungeon-photo-manager.mjs?v=20261106.339';
 import {clearLegacyThumbnailCache} from './dungeon-legacy-cache.mjs?v=20261106.339';
-import {RETURN_XP_DURATION_MS,returnXpFrame} from './dungeon-return-fx.mjs?v=20270101.380';
+import {RETURN_XP_DURATION_MS,returnXpFrame} from './dungeon-return-fx.mjs?v=20270102.381';
 import {ADVENTURER_RANKS,highestRankLayer,rankTitle,rankBadgeName,unlockedStartLayers,allowedStartLayer,recordRankCombat,rankBadgeDrop,pendingRankBadgeNames,acquireAdventurerRank} from './dungeon-ranks.mjs?v=20261106.339';
-import {statusBadges} from './dungeon-status-ui.mjs?v=20270101.380';
+import {statusBadges} from './dungeon-status-ui.mjs?v=20270102.381';
 import {supportPromptForReturn} from './dungeon-support.mjs?v=20261106.339';
 import {adventurerShareData,adventurerShareText,adventurerXUrl,paintAdventurerCard,DUNGEON_SHARE_URL} from './dungeon-share.mjs?v=20261106.339';
 import {initCircleTutorial} from './dungeon-tutorial.mjs?v=20261106.339';
 import {initMagicStoneTutorial,shouldShowMagicStoneTutorial} from './dungeon-magic-stone-tutorial.mjs?v=20261106.339';
 import {selectCardCircle} from './dungeon-card-art.mjs?v=20261106.339';
-import {renderBattleCards} from './dungeon-battle-cards.mjs?v=20261106.339';
+import {renderBattleCards,battleSpellUnavailableReason,createBattleToastController} from './dungeon-battle-cards.mjs?v=20270102.381';
 import {playCircleReveal,playCircleUpgrade,CIRCLE_RITUAL_DURATION_MS} from './dungeon-circle-ritual.mjs?v=20261106.339';
 import {createSuccessorProfile,legacyContents,reclaimLegacies,markCircleCreator,circleRelicHistory,circleLegacyLevelSources,totalLegacyLevel} from './dungeon-permadeath.mjs?v=20261106.339';
 import {isDungeonNameBlocked} from './dungeon-name-filter.mjs?v=20261106.339';
 import {initCircleDrawing,withDrawnPowerFloor} from './dungeon-circle-draw.mjs?v=20261106.339';
 import {initCircleSynthesizer,synthesizedPower} from './dungeon-circle-synthesize.mjs?v=20261106.339';
-import {hideUiOverlay,showDungeonDialog,closeDungeonDialog,installDungeonDialogCancelTransitions} from './dungeon-ui-transitions.mjs?v=20261106.339';
-import {PLAYER_AVATARS,DEFAULT_PLAYER_AVATAR_ID,normalizePlayerAvatarId,getHd2dConfig} from './dungeon-hd2d-config.mjs?v=20270101.380';
-import {createHd2dAnimator} from './dungeon-hd2d-animator.mjs?v=20270101.380';
-import {createHd2dStageRenderer} from './dungeon-hd2d-renderer.mjs?v=20270101.380';
+import {showUiOverlay,hideUiOverlay,showDungeonDialog,closeDungeonDialog,installDungeonDialogCancelTransitions} from './dungeon-ui-transitions.mjs?v=20261106.339';
+import {PLAYER_AVATARS,DEFAULT_PLAYER_AVATAR_ID,normalizePlayerAvatarId,getHd2dConfig} from './dungeon-hd2d-config.mjs?v=20270102.381';
+import {createHd2dAnimator} from './dungeon-hd2d-animator.mjs?v=20270102.381';
+import {createHd2dStageRenderer} from './dungeon-hd2d-renderer.mjs?v=20270102.381';
 let cloudSyncController,drawingEditor,synthesizer,hd2dManifest=null,hd2dAnimator=null,hd2dStage=null;
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let db,profile,circles=[],masters={},slots=[],carry=[],stream=null,repairStream=null,repairCameraEpoch=0,activeAnalysis=null,picker=null,selectedStartLayer=null;
@@ -112,7 +112,7 @@ const battleInput=createBattleInputBuffer();
 let loadoutSaveQueue=Promise.resolve(),loadoutSaveRevision=0;
 let photoAnalysisEpoch=0,lastCaptureRegistration=0,cameraReturnScroll=null,pendingCircleAction=null,upgradeRitualEpoch=0,cameraAfterTutorial=false;
 let creationInkCount=0,pendingCreationMode=null,circleChoiceRequired=false;
-let returnFlow=null,returnAnimationToken=0,tutorial=null,magicStoneTutorial=null;
+let returnFlow=null,returnAnimationToken=0,tutorial=null,magicStoneTutorial=null,battleToast=null;
 const isFirstCircleChoice=()=>!profile.initialCircleChoiceDone&&!profile.tutorialDone&&!circles.length&&!profile.attempts&&!profile.run;
 const isIdentityLocked=(p=profile)=>Boolean(p?.permadeath&&p?.name&&!p?.awaitingHeir);
 async function exclusive(fn){if(busyAction)return;busyAction=true;try{return await fn();}finally{busyAction=false;}}
@@ -306,6 +306,7 @@ async function hydrateSavedGame(reuseProfile=false){
 }
 // Apply an already validated Drive snapshot without reloading or keeping stale photos.
 export async function refreshDungeonViewFromBackup(){
+ battleToast?.hide({immediate:true});
  circleImages.releaseAll();
  failedPhotoIds.clear();
  // A restored account must not inherit old confirmations or picker choices.
@@ -417,6 +418,7 @@ function applyView(name,retained=null){
   if(tab===selected)b.setAttribute('aria-current','page');
   else b.removeAttribute('aria-current');
  }
+ if(name!=='battle')battleToast?.hide({immediate:true});
  if(['home','library','prepare','collection'].includes(name))render();
  if(name==='battle'&&profile?.run&&!playingEffects)renderRun();
  hd2dStage?.setActive(name==='battle'&&Boolean(profile?.run));
@@ -697,10 +699,10 @@ function renderBattleActions(){
   if(!id)return '<div class="battle-spell-frame"><div class="loadout-tile battle-tile battle-spell-tile empty" aria-label="魔法陣の編成枠 '+(i+1)+' 未装備">'
     +'<span class="tile-index">'+String(i+1).padStart(2,'0')+'</span>'
     +'<span class="tile-empty-icon" aria-hidden="true">＋</span><span class="tile-title">未装備</span></div></div>';
-  if(!state)return '<div class="battle-spell-frame"><div class="loadout-tile battle-tile battle-spell-tile unavailable" aria-label="魔法陣の編成枠 '+(i+1)+' 画像が見つかりません">'
+  if(!state)return '<div class="battle-spell-frame"><div class="loadout-tile battle-tile battle-spell-tile unavailable" data-spell-unavailable="画像なし" aria-label="魔法陣の編成枠 '+(i+1)+' 画像が見つかりません">'
     +'<span class="tile-index">'+String(i+1).padStart(2,'0')+'</span>'
     +'<span class="tile-empty-icon" aria-hidden="true">！</span><span class="tile-title">画像なし</span></div></div>';
-  return '<div class="battle-spell-frame"><button type="button" class="loadout-tile battle-tile battle-spell-tile '+(state.disabled?'unavailable':'equipped')+'" data-attribute="'+esc(c.analysis?.attribute||'unknown')+'" data-cast="'+i+'" aria-label="'+esc(state.label)+'" '+(state.disabled?'disabled':'')+'>'
+  return '<div class="battle-spell-frame"><button type="button" class="loadout-tile battle-tile battle-spell-tile '+(state.disabled?'unavailable':'equipped')+'" data-attribute="'+esc(c.analysis?.attribute||'unknown')+'" data-cast="'+i+'" aria-label="'+esc(state.label)+'"'+(state.disabled?' aria-disabled="true"':'')+'>'
     +'<span class="tile-index">'+String(i+1).padStart(2,'0')+'</span>'
     +'<span class="battle-spell-photo circle-photo-face"><img alt="" loading="lazy" decoding="async" data-circle-photo-id="'+esc(c.id)+'">'
     +(state.sealed?'<span class="battle-spell-seal" aria-hidden="true">封</span>':'')+'</span>'
@@ -878,6 +880,7 @@ async function animateBattle(steps,{logPrefix=null,initialMp=null}={}){
  }
 }
 async function ceremony(event,title,detail='',drops=0){
+ battleToast?.hide({immediate:true});
  playingEffects=true;
  const stage=$('battleCeremony');
  const entering=event==='encounter';
@@ -1713,7 +1716,17 @@ async function saveSynthesizedCircle(blob){
  await analyzeCapturedCircle(circle,creationInkCount);
 }
 function oneSentencePerLine(value){return String(value).replace(/([。！？])\s*(?=\S)/gu,'$1\n');}
+function unusableSpellToastReason(index){
+ const run=profile?.run;
+ if(!run||run.stage!=='battle'||run.hero.hp<=0||run.enemy.hp<=0||!Number.isInteger(index)||index<0||!run.slotIds[index])return '';
+ const circle=circles.find(c=>c.id===run.slotIds[index]);
+ if(!circle?.image)return '画像なし';
+ if(circle.analysis&&!run.hero.spells[index])run.hero.spells[index]=combatSpell(circle);
+ if(!run.hero.spells[index])return '';
+ return battleSpellUnavailableReason(run.hero,index,{spellMpCost:G.spellMpCost,isSpellSealed:G.isSpellSealed});
+}
 function openMagicDetails(id){
+ battleToast?.hide({immediate:true});
  const circle=circles.find(c=>c.id===id);if(!circle)return;
  const inheritedLevel=totalLegacyLevel(circle),isRelic=inheritedLevel>0;
  const history=isRelic?circleRelicHistory(circle):null;
@@ -2022,6 +2035,7 @@ async function eraseSaveData(){
   await cloudSyncController?.disconnect?.();
   await clearDungeonData(db);
   await clearLegacyThumbnailCache();
+  battleToast?.hide({immediate:true});
   stopCamera();
   circleImages.releaseAll();
   failedPhotoIds.clear();
@@ -2213,6 +2227,16 @@ function requestCircleCreation(){
 }
 function wire(){
  syncCameraUi(false);
+ battleToast=createBattleToastController({
+  element:$('battleToast'),
+  messageElement:$('battleToastMessage'),
+  show:showUiOverlay,
+  hide:hideUiOverlay
+ });
+ $('battleToast').addEventListener('click',event=>{
+  event.stopPropagation?.();
+  battleToast.hide();
+ });
  const tryDrawingFingerIntro=()=>{
   if(profile.drawingFingerGuideSeen||$('circleDrawingLessonDialog').open)return;
   if(drawingEditor.startFingerIntro()){
@@ -2310,7 +2334,12 @@ function wire(){
  for(const [id,key] of [['pickerFilter','pickerFilter'],['pickerSort','pickerSort']]){
   $(id).addEventListener('change',()=>{if(!picker)return;const view=pickerView[picker.kind],field=key==='pickerFilter'?'filter':'sort',value=$(id).value;if(field==='sort'&&picker.kind==='item'&&value!=='kind')view.previousSort=value;view[field]=value;renderLoadoutChoices();});
  }
- document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+ document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b){
+  const tile=e.target.closest?.('[data-spell-unavailable]');
+  if(tile?.dataset?.spellUnavailable&&profile?.run?.stage==='battle'&&profile.run.hero.hp>0&&profile.run.enemy.hp>0)
+   battleToast?.show(tile.dataset.spellUnavailable);
+  return;
+ }if(b.disabled)return;
  if(b.dataset.view){
   if(activeAnalysis?.type==='capture'){const request=activeAnalysis;activeAnalysis=null;photoAnalysisEpoch++;request.cancel?.();}
   cameraReturnScroll=null;
@@ -2338,8 +2367,8 @@ function wire(){
  if(b.dataset.openItem!==undefined){openLoadoutPicker('item',Number(b.dataset.openItem));return;}
  if(b.dataset.chooseCircle!==undefined){await chooseLoadout(Number(b.dataset.chooseCircle));return;}
  if(b.dataset.chooseItem!==undefined){await chooseLoadout(Number(b.dataset.chooseItem));return;}
- if(b.dataset.cast!==undefined){try{await battleAction('cast',Number(b.dataset.cast));}catch(error){note('戦闘操作に失敗しました：'+String(error?.message||error));}return;}
- if(b.dataset.use!==undefined){try{await battleAction('use',Number(b.dataset.use));}catch(error){note('戦闘操作に失敗しました：'+String(error?.message||error));}return;}
+ if(b.dataset.cast!==undefined){const index=Number(b.dataset.cast),reason=unusableSpellToastReason(index);if(reason){battleToast?.show(reason);return;}battleToast?.hide();try{await battleAction('cast',index);}catch(error){note('戦闘操作に失敗しました：'+String(error?.message||error));}return;}
+ if(b.dataset.use!==undefined){battleToast?.hide();try{await battleAction('use',Number(b.dataset.use));}catch(error){note('戦闘操作に失敗しました：'+String(error?.message||error));}return;}
  });
  $('permadeathInput').addEventListener('change',updateGameModeDescription);
  $('nameForm').addEventListener('submit',async event=>{

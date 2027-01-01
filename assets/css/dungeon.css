@@ -103,7 +103,9 @@ footer{text-align:center;font-size:11px;color:var(--soft);margin-top:25px;letter
 .battle-items .item-effect-icons{font-size:clamp(13px,2.4vw,17px);font-weight:700;color:var(--gold);line-height:1.25;white-space:nowrap;min-height:0}
 .battle-basic{display:flex;justify-content:flex-end;margin:9px 0 16px}
 .battle-basic .basic-attack{font-size:13px!important}
-.battle-spells button:disabled,.battle-items button:disabled{opacity:.46}
+.battle-spells button:disabled,.battle-spells button[aria-disabled="true"],.battle-items button:disabled{opacity:.46}
+.battle-spells button[aria-disabled="true"]{cursor:not-allowed}
+.battle-spells button[aria-disabled="true"]:hover{filter:none}
 .battle-items .battle-tile.no-effect{filter:grayscale(1);opacity:.42;cursor:not-allowed}
 @media(max-width:630px){
  .battle-spells,.battle-items{gap:5px}
@@ -2254,6 +2256,14 @@ html,body{overflow-x:clip}
 .drive-sync-spinner[hidden]{display:none!important}
 .drive-sync-activity{position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:900;display:flex;align-items:center;gap:9px;max-width:calc(100vw - 24px);padding:9px 13px;border:1px solid var(--border);border-radius:999px;background:#101724ed;box-shadow:0 8px 24px #0008;color:var(--pale);font-size:12px;pointer-events:none}
 .drive-sync-activity[hidden]{display:none!important}
+.battle-toast{position:fixed;left:50%;top:50%;z-index:1200;transform:translate(-50%,-50%);display:inline-flex;align-items:center;justify-content:center;gap:8px;max-width:min(86vw,340px);padding:13px 22px;border:1px solid #e2bc7d;border-radius:999px;background:linear-gradient(155deg,#2a1a2ef2,#0e121ef5);box-shadow:inset 0 1px 0 #ffe7b040,0 0 26px #e9b95c29,0 16px 42px #000c;color:var(--pale);font-size:clamp(14px,3.6vw,17px);font-weight:700;letter-spacing:.06em;line-height:1.4;text-align:center;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.battle-toast:not([hidden]){animation:battle-toast-in .18s ease-out both}
+.battle-toast[hidden]{display:none!important}
+.battle-toast[hidden][data-ui-exiting="true"]{display:inline-flex!important;pointer-events:none!important;animation:battle-toast-out .18s ease-in both}
+.battle-toast-sigil{color:var(--gold);font-size:13px;flex:none}
+.battle-toast-message{white-space:normal;overflow-wrap:anywhere}
+@keyframes battle-toast-in{from{opacity:0;transform:translate(-50%,-44%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+@keyframes battle-toast-out{from{opacity:1;transform:translate(-50%,-50%) scale(1)}to{opacity:0;transform:translate(-50%,-54%) scale(.96)}}
 @keyframes drive-sync-spin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.drive-sync-spinner{animation:none;border-top-color:var(--jade);box-shadow:0 0 0 1px var(--jade)}}
 
@@ -2806,14 +2816,14 @@ button.creator-congratulations-close{
  .circle-grid .card .circle-photo-face:hover,
  .prepare-spell-frame .loadout-tile:not(:disabled):hover .circle-photo-face,
  .circle-picker-grid .picker-option:not(:disabled):hover .circle-photo-face,
- .battle-spells .battle-spell-tile:not(:disabled):hover .circle-photo-face{
+ .battle-spells .battle-spell-tile:not(:disabled):not([aria-disabled="true"]):hover .circle-photo-face{
   filter:brightness(1.18)
  }
 }
 .circle-grid .card .circle-photo-face:active,
 .prepare-spell-frame .loadout-tile:not(:disabled):active .circle-photo-face,
 .circle-picker-grid .picker-option:not(:disabled):active .circle-photo-face,
-.battle-spells .battle-spell-tile:not(:disabled):active .circle-photo-face{
+.battle-spells .battle-spell-tile:not(:disabled):not([aria-disabled="true"]):active .circle-photo-face{
  transform:scale(.96);filter:brightness(.87)
 }
 @media(max-width:630px){.prepare-spell-frame .loadout-tile .circle-photo-face{width:85%}}
@@ -2857,18 +2867,18 @@ button.creator-congratulations-close{
 }
 @media(hover:hover){
  .prepare-spell-frame .loadout-tile.equipped:not(:disabled):hover,
- .battle-spells .battle-spell-tile[data-cast]:not(:disabled):hover{
+ .battle-spells .battle-spell-tile[data-cast]:not(:disabled):not([aria-disabled="true"]):hover{
   border-color:#ffe4a5!important;
   box-shadow:inset 0 2px 0 #fff8da,inset 0 -3px 0 #0a1020,0 4px 0 #12101d,0 8px 17px #d5a85e55!important
  }
 }
 .prepare-spell-frame .loadout-tile.equipped:not(:disabled):active,
-.battle-spells .battle-spell-tile[data-cast]:not(:disabled):active{
+.battle-spells .battle-spell-tile[data-cast]:not(:disabled):not([aria-disabled="true"]):active{
  transform:translateY(2px);
  box-shadow:inset 0 3px 8px #0008,0 1px 0 #12101d!important
 }
 .prepare-spell-frame .loadout-tile.equipped:not(:disabled):active .circle-photo-face,
-.battle-spells .battle-spell-tile[data-cast]:not(:disabled):active .circle-photo-face{
+.battle-spells .battle-spell-tile[data-cast]:not(:disabled):not([aria-disabled="true"]):active .circle-photo-face{
  transform:none;filter:none
 }
 @media(max-width:630px){
