@@ -118,7 +118,7 @@ assert.match(page,/id="collectionProgress"/);
 assert.equal((page.match(/<input[^>]*type="file"/g)||[]).length,0,'camera retakes never offer file selection');
 assert.match(page,/<video id="imageRepairVideo" autoplay muted playsinline hidden>/,'retakes use a live camera feed');
 assert.match(page,/id="imageRepairCapture" hidden>撮影して保存<\/button>/,'retakes save a fresh camera shot');
-assert.match(page,/id="openCircleCamera"/);
+assert.match(page,/id="openCircleCreate"/);
 assert.match(page,/id="circleCameraDialog" class="circle-drawing-dialog circle-camera-dialog"/);
 const cameraDialog=page.split('id="circleCameraDialog"')[1].split('</dialog>')[0];
 assert.ok(cameraDialog.indexOf('id="cameraPane"')<cameraDialog.indexOf('id="tutorialReplay"'),'practice belongs to the camera pane');

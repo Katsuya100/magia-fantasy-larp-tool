@@ -206,7 +206,7 @@ for(const id of fixed){
  const content=dialogMarkup(id);
  assert.match(content,/<div class="[^"]* dungeon-dialog-frame">/,'same frame component without a close rail: '+id);
  assert.match(content,/<h[23] id="[^"]+" class="dungeon-dialog-frame-title"/,'same title part: '+id);
- if(id!=='nameDialog')assert.doesNotMatch(content,/dungeon-dialog-close/,'no close button: '+id);
+ if(id!=='nameDialog'&&id!=='circleFirstChoiceDialog')assert.doesNotMatch(content,/dungeon-dialog-close/,'no close button: '+id);
 }
 for(const [id,[buttonId,label]] of Object.entries(overlayFlows)){
  assert.match(tagOf(id),/data-dungeon-frame="overlay"/,'dedicated overlay type: '+id);

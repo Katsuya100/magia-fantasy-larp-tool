@@ -80,7 +80,10 @@ try{
  await $('circleDrawingClose').fire('click');
  assert.equal($('circleDrawingDialog').open,false,'an untouched drawing closes without a discard warning');
  assert.equal($('circleDrawingFingerGuide').hidden,true,'closing handwriting cancels animation without any ink');
- await $('openCircleDrawing').fire('click');
+ await $('openCircleCreate').fire('click');
+ assert.equal($('circleFirstChoiceDialog').open,true,'grimoire button opens the creation choice dialog');
+ assert.equal($('circleFirstChoiceDialog').dataset.dungeonFrame,'closable','re-opening choice is closable');
+ await $('circleFirstChoiceDraw').fire('click');
  assert.equal($('circleDrawingDialog').open,true);
  assert.equal($('circleDrawingFingerGuide').hidden,true,'re-entering handwriting never repeats the once-only hint');
  await $('circleDrawingClose').fire('click');
@@ -132,7 +135,8 @@ try{
  assert.equal($('circleCameraDialog').open,false);
  assert.equal($('cameraPlaceholder').hidden,false);
  assert.equal($('cameraCapture').disabled,true);
- await $('openCircleCamera').fire('click');
+ await $('openCircleCreate').fire('click');
+ await $('circleFirstChoicePhoto').fire('click');
  assert.equal($('tutorialOverlay').hidden,false,'first camera entry runs the existing five-page tutorial');
  assert.equal(env.opened,0,'camera permission is not requested behind its tutorial');
  await $('tutorialSkip').fire('click');
@@ -148,7 +152,8 @@ try{
   assert.equal($('circlePowerTipsDialog').open,false);
   assert.equal($('circleCameraDialog').open,true,'camera remains open');
   assert.equal(env.closed,0,'camera is not stopped');
- await $('openCircleCamera').fire('click');
+ await $('openCircleCreate').fire('click');
+ await $('circleFirstChoicePhoto').fire('click');
  assert.equal(env.opened,1,'live camera is reused while the overlay is already open');
  const analysisPane=$('analyzing'),visitedAnalysis=[];
  let analysisHidden=analysisPane.hidden;
@@ -182,7 +187,8 @@ try{
  assert.equal((await allCircles(await openStore(env.factory))).length,0);
  env.analyzerState.attribute='flame';
  for(let i=0;i<5;i++){
-  await $('openCircleCamera').fire('click');
+  await $('openCircleCreate').fire('click');
+  await $('circleFirstChoicePhoto').fire('click');
   await wait(()=>$('circleCameraDialog').open&&!$('cameraCapture').disabled,'camera ready '+i);
   await $('cameraCapture').fire('click');
   assert.equal($('circleCameraDialog').open,false);
@@ -191,7 +197,8 @@ try{
  }
  assert.equal(env.opened,6,'each registration only opens a camera on demand');
  assert.equal(env.closed,6,'registration releases each camera stream');
- await $('openCircleCamera').fire('click');
+ await $('openCircleCreate').fire('click');
+ await $('circleFirstChoicePhoto').fire('click');
  await wait(()=>$('circleCameraDialog').open&&!$('cameraCapture').disabled,'close camera');
  await $('cameraStop').fire('click');
  assert.equal($('circleCameraDialog').open,false,'close dismisses the overlay');
@@ -227,7 +234,8 @@ try{
  assert.doesNotMatch(libraryStructureMarkup,/魔法陣の描き方・登録規則|class="regulations"/);
  assert.doesNotMatch(libraryStructureMarkup,/useMagicInk|magicInkBalance/,'old selector is absent from grimoire');
 
- assert.ok(libraryStructureMarkup.indexOf('id="openCircleDrawing"')<libraryStructureMarkup.indexOf('id="openCircleCamera"'));
+ assert.match(libraryStructureMarkup,/id="openCircleCreate"[^>]*>魔法陣を作成する<\/button>/);
+ assert.doesNotMatch(libraryStructureMarkup,/id="openCircleDrawing"|id="openCircleCamera"|id="openCircleSynthesize"/);
  assert.doesNotMatch(libraryStructureMarkup,/id="cameraPane"|id="tutorialReplay"/);
  assert.match(page,/id="cameraStop"[^>]*>閉じる<\/button>\s*<button[^>]*id="cameraCapture"[^>]*>撮影📷<\/button>/);
  assert.match(page,/id="tutorialReplay"[^>]*>描き方を練習<\/button>/);
@@ -802,7 +810,8 @@ assert.equal(($('battleItems').innerHTML.match(/class="tile-item-effect item-eff
   await import('../assets/js/dungeon-app.mjs?integration=camera-denied');
   await wait(()=>cameraDenied.document.getElementById('playerStats').innerHTML.includes('Lv.1'),'camera test startup');
   await cameraDenied.document.click(btn({view:'library'}));
-  await cameraDenied.document.getElementById('openCircleCamera').fire('click');
+  await cameraDenied.document.getElementById('openCircleCreate').fire('click');
+  await cameraDenied.document.getElementById('circleFirstChoicePhoto').fire('click');
   assert.equal(cameraDenied.document.getElementById('tutorialOverlay').hidden,false,'first camera entry is taught even without camera permissions');
   await cameraDenied.document.getElementById('tutorialSkip').fire('click');
   await wait(()=>cameraDenied.opened===1&&!cameraDenied.document.getElementById('circleCameraDialog').open,'camera denial dismisses overlay');
@@ -810,7 +819,8 @@ assert.equal(($('battleItems').innerHTML.match(/class="tile-item-effect item-eff
   assert.equal(cameraDenied.document.getElementById('cameraError').hidden,true,'denied permission leaves no error inside a closed dialog');
   assert.equal(cameraDenied.document.getElementById('cameraPlaceholder').hidden,false);
   assert.equal(cameraDenied.document.getElementById('cameraCapture').disabled,true);
-  await cameraDenied.document.getElementById('openCircleCamera').fire('click');
+  await cameraDenied.document.getElementById('openCircleCreate').fire('click');
+  await cameraDenied.document.getElementById('circleFirstChoicePhoto').fire('click');
   await wait(()=>cameraDenied.opened===2&&!cameraDenied.document.getElementById('circleCameraDialog').open,'a second denial dismisses overlay again');
  }finally{cameraDenied.restore();}
  const cameraMissing=fakeDungeonBrowser({cameraFailure:'NotFoundError'});
@@ -818,7 +828,8 @@ assert.equal(($('battleItems').innerHTML.match(/class="tile-item-effect item-eff
   await import('../assets/js/dungeon-app.mjs?integration=camera-not-found');
   await wait(()=>cameraMissing.document.getElementById('playerStats').innerHTML.includes('Lv.1'),'missing camera test startup');
   await cameraMissing.document.click(btn({view:'library'}));
-  await cameraMissing.document.getElementById('openCircleCamera').fire('click');
+  await cameraMissing.document.getElementById('openCircleCreate').fire('click');
+  await cameraMissing.document.getElementById('circleFirstChoicePhoto').fire('click');
   assert.equal(cameraMissing.document.getElementById('tutorialOverlay').hidden,false,'missing camera first shows paper tutorial');
   await cameraMissing.document.getElementById('tutorialSkip').fire('click');
   await wait(()=>cameraMissing.document.getElementById('cameraError').textContent.includes('カメラを起動できません'),'missing camera feedback');
