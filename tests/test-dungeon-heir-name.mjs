@@ -22,6 +22,7 @@ const wait=async predicate=>{for(let i=0;i<250;i++){if(await predicate())return;
 try{
  await import('../assets/js/dungeon-app.mjs?integration=heir-name');
  await wait(()=>$('nameDialog').open);
+ assert.equal($('aiNoticeDialog').open,false,'a successor must not repeat the AI notice');
  assert.equal($('backupSetupDialog').open,false,'a successor must not repeat initial backup setup');
  assert.equal($('permadeathChoice').hidden,true,'no mode selector in the successor dialog');
  assert.equal($('permadeathInput').value,'permadeath');
@@ -78,6 +79,8 @@ const initEnv=fakeDungeonBrowser({factory:initFactory}),$i=id=>initEnv.document.
 const waitInit=async predicate=>{for(let i=0;i<250;i++){if(await predicate())return;await new Promise(resolve=>setTimeout(resolve,20));}throw Error('Timed out waiting for initial permadeath creation');};
 try{
  await import('../assets/js/dungeon-app.mjs?integration=permadeath-init-lock');
+ await waitInit(()=>$i('aiNoticeDialog').open);
+ await $i('confirmAiNotice').fire('click');
  await waitInit(()=>$i('backupSetupDialog').open);
  await $i('setupWithoutBackup').fire('click');
  await waitInit(()=>$i('nameDialog').open);

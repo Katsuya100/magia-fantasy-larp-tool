@@ -10,8 +10,9 @@ const [html,css,app,tutorial,drawing]=await Promise.all([
 ]);
 assert.equal(DUNGEON_MODAL_DURATION_MS,200);
 const dialogs=[...html.matchAll(/<dialog id="([^"]+)"/g)].map(match=>match[1]);
-assert.equal(dialogs.length,24,'one carry confirmation is added; obsolete recovery and overwrite dialogs remain removed');
-assert.equal(new Set(dialogs).size,24);
+assert.equal(dialogs.length,25,'first-launch AI notice is added; obsolete recovery and overwrite dialogs remain removed');
+assert.equal(new Set(dialogs).size,25);
+assert.ok(dialogs.includes('aiNoticeDialog'),'first-launch AI notice uses a native dialog');
 assert.ok(dialogs.includes('googleDriveConflictDialog')&&dialogs.includes('googleDriveExpiredDialog'),'one cloud chooser and the auth-expiry dialog remain');
 assert.ok(!dialogs.includes('googleDriveOverwriteDialog'),'old cloud overwrite confirmation must not return');
 assert.ok(dialogs.includes('emptyCarryDepartureDialog'),'the no-item departure confirmation uses a native dialog');
@@ -71,7 +72,7 @@ for(const file of sources){
 }
 assert.ok(opens>=18&&closes>=29,'all native dialog paths are routed through the manager');
 assert.match(app,/if\(!dialog\.open\)showDungeonDialog\(dialog\);\s*\$\('playerNameInput'\)\.focus\(\)/,'rename opens with animation');
-assert.match(app,/profile=next;\s*closeDungeonDialog\(\$\('nameDialog'\)\)/,'name save closes with animation');
+assert.match(app,/profile=next;[\s\S]*?closeDungeonDialog\(\$\('nameDialog'\)\)/,'name save closes with animation');
 assert.match(css,/@keyframes dungeon-dialog-enter\{/);
 assert.match(css,/@keyframes dungeon-dialog-exit\{/);
 
@@ -164,7 +165,7 @@ const closable={
  googleDriveExpiredDialog:'data-action="later"',
  deleteDataDialog:'cancelDeleteData'
 };
-const fixed=['saveErrorDialog','backupSetupDialog','circleFirstChoiceDialog','magicInkDialog','nameDialog'];
+const fixed=['saveErrorDialog','aiNoticeDialog','backupSetupDialog','circleFirstChoiceDialog','magicInkDialog','nameDialog'];
 const overlayFlows={
  circleDrawingDialog:['circleDrawingClose','閉じる'],
  circleCameraDialog:['cameraStop','閉じる'],
@@ -223,7 +224,7 @@ for(const id of compactConfirmations){
  assert.match(content,/id="cancelEmptyCarryDeparture"[^>]*>戻る<\/button>/,'carry confirmation has its back action');
  assert.match(content,/id="confirmEmptyCarryDeparture"[^>]*>そのまま出発<\/button>/,'carry confirmation has its departure action');
 }
-assert.equal(Object.keys(closable).length+fixed.length+Object.keys(overlayFlows).length+drawingLessons.length+compactConfirmations.length,dialogs.length,'all 24 native dialogs accounted for; obsolete Drive confirmation removed');
+assert.equal(Object.keys(closable).length+fixed.length+Object.keys(overlayFlows).length+drawingLessons.length+compactConfirmations.length,dialogs.length,'all 25 native dialogs accounted for; obsolete Drive confirmation removed');
 for(const id of drawingLessons){
  assert.match(tagOf(id),/data-dungeon-frame="fixed"/,'drawing lesson is a fixed frame without close rail');
  const content=dialogMarkup(id);

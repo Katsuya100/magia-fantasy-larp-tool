@@ -28,6 +28,10 @@ try{
  const app=await import('../assets/js/dungeon-app.mjs?integration=drive-hot-restore');
  const get=id=>browser.document.getElementById(id);
  await wait(()=>get('startupMask').hidden===true,'game starts with a local-only blank save');
+ assert.equal(get('aiNoticeDialog').open,true,'AI notice is visible before backup setup on a fresh save');
+ assert.equal(get('backupSetupDialog').open,false,'backup setup waits for AI notice confirmation');
+ await get('confirmAiNotice').fire('click');
+ assert.equal(get('aiNoticeDialog').open,false,'continue closes AI notice');
  assert.equal(get('backupSetupDialog').open,true,'backup setup is visible before an initial Drive restore');
  await browser.document.click({dataset:{upgrade:'obsolete-local-circle'},closest(){return this;}});
  assert.equal(get('circleActionDialog').open,true,'stale pending upgrade is visible before Drive restoration');
@@ -46,6 +50,7 @@ try{
  await replaceDungeonSnapshot(localDb,backup);
  await app.refreshDungeonViewFromBackup();
 
+ assert.equal(get('aiNoticeDialog').open,false,'restoring a named backup keeps AI notice closed');
  assert.equal(get('backupSetupDialog').open,false,'backup setup closes without a page reload');
  assert.equal(get('circleActionDialog').open,false,'restoring ownership closes the old circle action dialog');
  const restoredBefore=await getProfile(localDb);
