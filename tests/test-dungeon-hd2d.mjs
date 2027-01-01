@@ -11,6 +11,7 @@ assert.equal(DEFAULT_PLAYER_AVATAR_ID,'PC_WIZARD_M');
 assert.equal(normalizePlayerAvatarId('PC_PALADIN_F'),'PC_PALADIN_F');
 assert.equal(normalizePlayerAvatarId('INVALID_ID'),'PC_WIZARD_M');
 assert.equal(HD2D_CONFIG.animation.attackLungePx,0,'attack horizontal slide is temporarily disabled');
+assert.equal(HD2D_CONFIG.animation.fatalAttackSpeed,3.0,'fatal enemy attack fast-forwards at 3x');
 assert.equal(typeof HD2D_CONFIG.statusBadgeGapPct,'number','statusBadgeGapPct is defined');
 for(const role of ['attack','basic','support','defense','debuff','buff']){
  assert.ok(HD2D_CONFIG.animation.attackTriggerRoles.includes(role),'attackTriggerRoles includes '+role);
@@ -20,6 +21,7 @@ for(const role of ['attack','basic','support','defense','debuff','buff']){
 const headlessStage=createHd2dStageRenderer({canvas:{getContext:()=>null,width:0,height:0},manifest:{players:{},enemies:{},fogColors:{}},animator:createHd2dAnimator({players:{},enemies:{}})});
 assert.equal(typeof headlessStage.preloadEnemy,'function');
 assert.equal(typeof headlessStage.waitForEnemyReady,'function');
+assert.equal(typeof headlessStage.prepareFatalDefeat,'function');
 headlessStage.preloadEnemy('foe_l001_1');
 headlessStage.preloadEnemy('foe_l001_2',{idleOnly:true});
 headlessStage.preloadBattle(1,'PC_WIZARD_M','foe_l001_1',['foe_l001_2',{id:'foe_l001_3',idleOnly:true}]);
@@ -185,6 +187,12 @@ assert.equal(Object.keys(manifest.players||{}).length,16,'all 16 players present
 for(const avatar of PLAYER_AVATARS){
  const entry=manifest.players[avatar.id];
  assert.ok(entry,'player manifest entry: '+avatar.id);
+ assert.ok(Array.isArray(entry.idleBbox)&&entry.idleBbox.length===4,'player idleBbox: '+avatar.id);
+ assert.ok(
+  entry.idleBbox[0]<=entry.bbox[0]&&entry.idleBbox[1]<=entry.bbox[1]&&
+  entry.idleBbox[2]>=entry.bbox[2]&&entry.idleBbox[3]>=entry.bbox[3],
+  'player idleBbox encloses frame-0 bbox: '+avatar.id
+ );
  for(const m of ['idle','attack','attack2','attack3','defeat_kneel','defeat_permadeath']){
   assert.ok(entry.motions?.[m],'player motion: '+avatar.id+' '+m);
   const p=new URL(`../assets/hd2d/sprites/${avatar.id}/${m}.webp`,import.meta.url);
@@ -234,4 +242,56 @@ assert.equal(dEnd.shadowAlpha,0,'enemy shadow reaches full transparency before r
 const hEnd=computeCharacterMotion('hero',enemyDeathCue,1090,false,0,HD2D_CONFIG.animation.enemyDeathFade);
 assert.equal(hEnd.opacity,1,'hero defeat pose stays visible without fading out');
 assert.equal(hEnd.shadowAlpha,1,'hero shadow stays visible on defeat');
+
+// Fatal enemy attack fast-forwards at 3x directly into defeat with zero idle flicker
+anim.setCharacter('enemy','foe_l001_1');
+anim.resetToIdle('enemy');
+anim.triggerAttack('enemy',()=>0);
+anim.queueDefeat('enemy',{bossTier:'none'});
+assert.equal(anim.snapshot('enemy').motion,'attack','fatal attack plays through at 3x rather than cutting immediately');
+assert.equal(anim.triggerAttack('enemy',()=>0),null,'new attack ignored while defeat is queued');
+let fatalSawIdle=false,fatalDefeatAt=null;
+for(let t=16;t<=300;t+=16){
+ anim.advance(16);
+ const snap=anim.snapshot('enemy');
+ if(snap.motion==='idle')fatalSawIdle=true;
+ if(snap.mode==='defeat'&&fatalDefeatAt===null){
+  fatalDefeatAt=t;
+  break;
+ }
+}
+assert.equal(fatalSawIdle,false,'no idle frame between 3x fatal attack and defeat');
+assert.ok(fatalDefeatAt!==null&&fatalDefeatAt<=200,'full 560ms fatal attack reaches defeat in ~187ms at 3x (got '+fatalDefeatAt+')');
+const elapsedBeforeCeremony=anim.snapshot('enemy').elapsedMs;
+anim.advance(40);
+const elapsedAtCeremony=anim.snapshot('enemy').elapsedMs;
+assert.ok(elapsedAtCeremony>elapsedBeforeCeremony,'defeat animation advances normally after transition');
+anim.triggerDefeat('enemy',{bossTier:'none',keepIfActive:true});
+assert.equal(anim.snapshot('enemy').elapsedMs,elapsedAtCeremony,'keepIfActive preserves ongoing defeat progress');
+
+// Mid-attack enemy with queued follow-up discards queued attack and finishes at 3x
+anim.resetToIdle('enemy');
+anim.triggerAttack('enemy',()=>0);
+anim.advance(308);
+anim.triggerAttack('enemy',()=>0); // queues follow-up attack
+anim.queueDefeat('enemy',{bossTier:'none'});
+let midSawIdle=false,midDefeatAt=null;
+for(let t=16;t<=200;t+=16){
+ anim.advance(16);
+ const snap=anim.snapshot('enemy');
+ if(snap.motion==='idle')midSawIdle=true;
+ if(snap.mode==='defeat'&&midDefeatAt===null){
+  midDefeatAt=t;
+  break;
+ }
+}
+assert.equal(midSawIdle,false,'no idle frame on mid-attack fatal transition');
+assert.ok(midDefeatAt!==null&&midDefeatAt<=100,'remaining 252ms finishes in ~84ms at 3x (got '+midDefeatAt+')');
+
+// Idle enemy enters defeat immediately on queueDefeat
+anim.resetToIdle('enemy');
+anim.queueDefeat('enemy',{bossTier:'none'});
+assert.equal(anim.snapshot('enemy').mode,'defeat','idle enemy switches to defeat immediately');
+assert.equal(anim.snapshot('enemy').motion,'defeat');
+
 console.log('PASS HD-2D config, animator state machine, 100 backgrounds, 16 players, and 500 enemies verified');

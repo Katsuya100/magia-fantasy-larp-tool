@@ -170,21 +170,32 @@ async function measureSpriteSheet(buf, expectedFw, expectedFh, isIdle) {
     console.warn(`  [anomaly] expected ${expectedFw}x${expectedFh}, got ${info.width}x${info.height} -> ${frames}x(${fw}x${fh})`);
   }
   let bbox = null;
+  let idleBbox = null;
   if (isIdle) {
     let x0 = fw, y0 = fh, x1 = 0, y1 = 0;
-    for (let y = 0; y < fh; y++) {
-      for (let x = 0; x < fw; x++) {
-        if (data[(y * info.width + x) * 4 + 3] > 10) {
-          if (x < x0) x0 = x;
-          if (x > x1) x1 = x;
-          if (y < y0) y0 = y;
-          if (y > y1) y1 = y;
+    let ux0 = fw, uy0 = fh, ux1 = 0, uy1 = 0;
+    for (let fi = 0; fi < frames; fi++) {
+      for (let y = 0; y < fh; y++) {
+        for (let x = 0; x < fw; x++) {
+          if (data[(y * info.width + (fi * fw + x)) * 4 + 3] > 10) {
+            if (fi === 0) {
+              if (x < x0) x0 = x;
+              if (x > x1) x1 = x;
+              if (y < y0) y0 = y;
+              if (y > y1) y1 = y;
+            }
+            if (x < ux0) ux0 = x;
+            if (x > ux1) ux1 = x;
+            if (y < uy0) uy0 = y;
+            if (y > uy1) uy1 = y;
+          }
         }
       }
     }
     bbox = x1 >= x0 ? [x0, y0, x1, y1] : [0, 0, fw - 1, fh - 1];
+    idleBbox = ux1 >= ux0 ? [ux0, uy0, ux1, uy1] : bbox.slice();
   }
-  return { fw, fh, frames, bbox };
+  return { fw, fh, frames, bbox, idleBbox };
 }
 
 async function fileOk(p) {
@@ -261,7 +272,7 @@ async function main() {
       const outPath = resolve(charDir, `${item.motion}.webp`);
       const bucket = item.kind === 'player' ? manifest.players : manifest.enemies;
       const existingChar = bucket[item.charId];
-      const hasMeta = Boolean(existingChar?.motions?.[item.motion] && (item.motion !== 'idle' || existingChar.bbox));
+      const hasMeta = Boolean(existingChar?.motions?.[item.motion] && (item.motion !== 'idle' || (existingChar.bbox && (item.kind !== 'player' || existingChar.idleBbox))));
       if ((await fileOk(outPath)) && hasMeta) {
         spDone++; spSkipped++; continue;
       }
@@ -282,6 +293,7 @@ async function main() {
       entry.fw = m.fw;
       entry.fh = m.fh;
       if (m.bbox) entry.bbox = m.bbox;
+      if (item.kind === 'player' && m.idleBbox) entry.idleBbox = m.idleBbox;
       entry.motions[item.motion] = { f: m.frames, d: defaultFrameDelay(item.motion, m.frames) };
       spDone++;
       if (spDone % 100 === 0 || spDone === totalSp) {

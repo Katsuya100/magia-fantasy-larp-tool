@@ -97,7 +97,8 @@ function makeSideState(){
   boss100HideAfterMs:2800,
   customDurations:null,
   drainRate:1,
-  queuedAttack:null
+  queuedAttack:null,
+  queuedDefeat:null
  };
 }
 
@@ -210,6 +211,9 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
   const state=sides[side];
   if(!state.characterId)return;
   if(reducedMotion){
+   if(state.queuedDefeat){
+    applyDefeatState(side,state,state.queuedDefeat);
+   }
    if(state.mode==='idle'){
     const meta=resolveMotionMeta(side,state.characterId,'idle');
     state.motion='idle';
@@ -252,6 +256,16 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
   }
   let info=resolveMotionTiming(side,state);
   if(state.mode==='attack'&&info.finished){
+   if(state.queuedDefeat){
+    applyDefeatState(side,state,state.queuedDefeat);
+    info=resolveMotionTiming(side,state);
+    state.motion=info.motion;
+    state.frameIndex=info.frameIndex;
+    state.frameCount=info.frameCount;
+    state.finished=info.finished;
+    state.visible=info.visible;
+    return;
+   }
    if(state.queuedAttack){
     promoteQueuedAttack(side,state,0);
     info=resolveMotionTiming(side,state);
@@ -303,6 +317,7 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
   state.customDurations=null;
   state.drainRate=1;
   state.queuedAttack=null;
+  state.queuedDefeat=null;
   state.elapsedMs=0;
   state.finished=false;
   state.visible=true;
@@ -312,7 +327,7 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
  function triggerAttack(side,rng=Math.random){
   const state=sides[side];
   if(!state||!state.characterId)return null;
-  if(state.mode==='defeat'||state.mode==='boss100-defeat')return null;
+  if(state.mode==='defeat'||state.mode==='boss100-defeat'||state.queuedDefeat)return null;
   const meta=getCharacterMeta(activeManifest,side,state.characterId);
   const available=Array.isArray(meta?.attacks)&&meta.attacks.length?meta.attacks:['attack'];
   const chosen=chooseNextAttack(available,state.lastAttack,rng);
@@ -350,37 +365,58 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
   return chosen;
  }
 
- function triggerDefeat(side,{permadeath=false,bossTier='none'}={}){
-  const state=sides[side];
-  if(!state||!state.characterId)return null;
+ function applyDefeatState(side,state,{permadeath=false,bossTier='none',initialElapsedMs=0}={}){
   state.customDurations=null;
   state.drainRate=1;
   state.queuedAttack=null;
-  state.elapsedMs=0;
+  state.queuedDefeat=null;
+  state.elapsedMs=Math.max(0,Number(initialElapsedMs)||0);
   state.finished=false;
   state.visible=true;
   state.loop=false;
   state.holdLast=true;
   if(side==='hero'){
    state.mode='defeat';
-   const motion=permadeath?'defeat_permadeath':'defeat_kneel';
-   state.motion=motion;
+   state.motion=permadeath?'defeat_permadeath':'defeat_kneel';
    state.motionConfigKey=permadeath?'defeatPlayerPermadeath':'defeatPlayerKneel';
-   syncDerived(side,false);
-   return motion;
+   return state.motion;
   }
   if(state.characterId==='boss_l100'){
    state.mode='boss100-defeat';
    state.motion=animCfg().boss100DefeatStages?.[0]?.motion||'defeat_suffer';
    state.motionConfigKey='boss100';
-   syncDerived(side,false);
    return state.motion;
   }
   state.mode='defeat';
   state.motion='defeat';
   state.motionConfigKey=bossTier&&bossTier!=='none'?'defeatBoss':'defeat';
+  return state.motion;
+ }
+
+ function triggerDefeat(side,{permadeath=false,bossTier='none',keepIfActive=false}={}){
+  const state=sides[side];
+  if(!state||!state.characterId)return null;
+  if(keepIfActive&&(state.mode==='defeat'||state.mode==='boss100-defeat')){
+   return state.motion;
+  }
+  const motion=applyDefeatState(side,state,{permadeath,bossTier,initialElapsedMs:0});
   syncDerived(side,false);
-  return 'defeat';
+  return motion;
+ }
+
+ function queueDefeat(side,{permadeath=false,bossTier='none',drainSpeed=null}={}){
+  const state=sides[side];
+  if(!state||!state.characterId)return null;
+  if(state.mode==='defeat'||state.mode==='boss100-defeat')return state.motion;
+  if(state.mode==='attack'&&!state.finished){
+   state.queuedAttack=null;
+   const speed=Math.max(1,positiveOr(drainSpeed,positiveOr(animCfg().fatalAttackSpeed,3.0)));
+   state.drainRate=Math.max(positiveOr(state.drainRate,1),speed);
+   state.queuedDefeat={permadeath:Boolean(permadeath),bossTier:bossTier||'none'};
+   syncDerived(side,false);
+   return state.motion;
+  }
+  return triggerDefeat(side,{permadeath,bossTier});
  }
 
  function advance(dtMs,{hitStop=false,reducedMotion=false}={}){
@@ -389,7 +425,19 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
    const state=sides[side];
    if(!state.characterId)continue;
    if(!hitStop&&!reducedMotion){
-    if(state.mode==='attack'&&state.queuedAttack){
+    if(state.mode==='attack'&&state.queuedDefeat){
+     const currentDurations=activeAttackDurations(side,state);
+     const totalMs=currentDurations.reduce((acc,v)=>acc+v,0);
+     const neededAnimMs=Math.max(0,totalMs-state.elapsedMs);
+     const rate=Math.max(1,positiveOr(state.drainRate,1));
+     const realTimeToFinish=neededAnimMs/rate;
+     if(dt<realTimeToFinish){
+      state.elapsedMs+=dt*rate;
+     }else{
+      const leftoverRealMs=dt-realTimeToFinish;
+      applyDefeatState(side,state,{...state.queuedDefeat,initialElapsedMs:leftoverRealMs});
+     }
+    }else if(state.mode==='attack'&&state.queuedAttack){
      const currentDurations=activeAttackDurations(side,state);
      const totalMs=currentDurations.reduce((acc,v)=>acc+v,0);
      const neededAnimMs=Math.max(0,totalMs-state.elapsedMs);
@@ -431,6 +479,7 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
   resetToIdle,
   triggerAttack,
   triggerDefeat,
+  queueDefeat,
   advance,
   snapshot
  };

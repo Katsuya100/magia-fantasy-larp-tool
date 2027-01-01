@@ -431,7 +431,7 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
    ready:false,mode:'none',
    setLayer(){},setHero(){},setEnemy(){},setEnemyDefeated(){},
    triggerAttack(){},triggerHit(){},triggerGuard(){},triggerDebuff(){},
-   triggerEnemyEntrance(){},triggerDefeat(){},setHitStop(){},
+   triggerEnemyEntrance(){},triggerDefeat(){},prepareFatalDefeat(){},setHitStop(){},
    setActive(){},preloadBattle(){},getUnitScreenBounds(){return null;},
    dispose(){}
   };
@@ -1001,8 +1001,13 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
   waitForEnemyReady(timeoutMs=700){
    return waitForResource(spriteUrl(enemyId,'idle'),timeoutMs);
   },
+  prepareFatalDefeat(side,{permadeath=false,bossTier='none',drainSpeed=null}={}){
+   const motion=animator.queueDefeat?.(side,{permadeath,bossTier,drainSpeed})??null;
+   if(active)renderOnce();
+   return motion;
+  },
   triggerDefeat(side,{permadeath=false,bossTier='none',duration=1120}={}){
-   const motion=animator.triggerDefeat(side,{permadeath,bossTier});
+   const motion=animator.triggerDefeat(side,{permadeath,bossTier,keepIfActive:true});
    if(side==='enemy'){
     if(enemyId==='boss_l100'||bossTier==='final')setCue('enemy','death-final',{bossTier:'final',duration});
     else if(bossTier&&bossTier!=='none')setCue('enemy','death-boss',{bossTier,duration});

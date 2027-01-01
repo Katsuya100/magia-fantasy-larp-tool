@@ -3437,7 +3437,7 @@ button.creator-congratulations-close{
  image-rendering:pixelated;pointer-events:none
 }
 .portrait-seal .portrait-avatar-wrap{
- position:relative;width:82%;height:82%;overflow:hidden;border-radius:50%
+ position:relative;width:94%;height:94%;overflow:hidden;border-radius:50%
 }
 .portrait-seal .portrait-avatar-sprite{
  position:absolute;left:-14%;top:-18%;display:block;
