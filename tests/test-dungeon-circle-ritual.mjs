@@ -33,8 +33,8 @@ assert.match(css,/@keyframes circle-ritual-faint-light/,'weak light fades out wi
 assert.doesNotMatch(css,/\.circle-ritual__failure/,'no extra visible failure label styles');
 assert.doesNotMatch(ritualSource,/残念|解明失敗|不完全な魔法を生成/,'failure is conveyed by visuals only');
 assert.match(css,/\.circle-ritual__physical\{/,'saved circle artwork exists behind glow');
-assert.match(ritualSource,/if\(circle\?\.origin==='drawn'\)root\.className\+=' circle-ritual--drawn'/,
- 'the reveal can distinguish handwritten circles from camera photographs');
+assert.match(ritualSource,/if\(circle\?\.origin==='drawn'\|\|circle\?\.origin==='synthesized'\)root\.className\+=' circle-ritual--drawn'/,
+ 'the reveal can distinguish handwritten and auto-synthesized circles from camera photographs');
 assert.match(css,/\.circle-ritual--reveal\.circle-ritual--drawn \.circle-ritual__physical\{\s*border-radius:0;background:#f2e4c6;object-fit:contain/,
  'handwritten revelation keeps the full square parchment instead of masking the corners');
 assert.match(css,/\.circle-ritual--failed\.circle-ritual--drawn \.circle-ritual__physical\{filter:none\}/,
@@ -149,6 +149,13 @@ try{
  assert.equal(drawnRoot.children[0].src,'blob:drawn-parchment','the original square JPEG remains the reveal image');
  drawnRoot.children.at(-1).click();
  await drawnReveal;
+ const synthesizedReveal=playCircleReveal({...circle,origin:'synthesized'},'blob:synthesized-parchment');
+ await new Promise(resolve=>setImmediate(resolve));
+ const synthesizedRoot=body.children[0];
+ assert.match(synthesizedRoot.className,/circle-ritual--drawn/,'synthesized source uses square parchment layout');
+ assert.equal(synthesizedRoot.children[0].src,'blob:synthesized-parchment','the original square JPEG remains the reveal image');
+ synthesizedRoot.children.at(-1).click();
+ await synthesizedReveal;
  const failedDrawnReveal=playCircleReveal({...circle,origin:'drawn'},'blob:failed-drawn',{failed:true});
  await new Promise(resolve=>setImmediate(resolve));
  const failedDrawnRoot=body.children[0];

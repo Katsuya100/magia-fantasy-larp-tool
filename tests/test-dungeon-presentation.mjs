@@ -354,10 +354,10 @@ assert.match(app,/await saveProfileWithCircles\(db,nextProfile,\[analyzed\]\)/,'
 assert.doesNotMatch(app,/circleTitle|魔法陣 '\+String/);
 assert.match(app,/newestCirclesFirst\(\(await allCircles\(db\)\)\.map\(withDrawnPowerFloor\)\)/,'older drawn circles load with 250 minimum');
 assert.match(app,/finish\(null,normalizeAnalysisResult\(\{/,'capture parser returns unscaled data to avoid scaling twice');
-assert.match(app,/const reduced=result\.failed\?result\.analysis:circle\.origin==='drawn'\?\{\.\.\.result\.analysis,power:drawnPower\(result\.analysis\.power\)\}:successfulDungeonAnalysis\(result\.analysis\)/,'capture failure keeps raw 200..250; successful captures use scale');
-assert.match(app,/Object\.assign\(circle,savePreanalysis\(circle,result\.failed\?result\.analysis:circle\.origin==='drawn'\?/,'deferred failure retains raw power; successful first analysis scales');
-assert.match(app,/\.\.\.\(circle\.origin==='drawn'\?\{powerScaleVersion:2\}:\{\}\)/,'new drawn spells are marked to preserve sub-250 results across reloads');
-assert.match(app,/circle\.origin==='drawn'\?\{powerScaleVersion:2\}:\{\}\);/,'legacy deferred analysis gets the same compatibility marker');
+assert.match(app,/const reduced=result\.failed\?result\.analysis:circle\.origin==='synthesized'\?\{\.\.\.result\.analysis,power:synthesizedPower\(result\.analysis\.power\)\}:successfulDungeonAnalysis\(result\.analysis\)/,'capture failure keeps raw 200..250; drawn and camera use full scale; synthesized uses 60%');
+assert.match(app,/Object\.assign\(circle,savePreanalysis\(circle,result\.failed\?result\.analysis:circle\.origin==='synthesized'\?/,'deferred failure retains raw power; synthesized uses 60% scale');
+assert.match(app,/\.\.\.\(circle\.origin==='synthesized'\?\{powerScaleVersion:2\}:\{\}\)/,'new synthesized spells are marked to preserve sub-250 results across reloads');
+assert.match(app,/circle\.origin==='synthesized'\?\{powerScaleVersion:2\}:\{\}\);/,'legacy deferred synthesized analysis gets the same compatibility marker');
 assert.match(app,/newCapturedCircle\(crypto\.randomUUID\(\),blob,lastCaptureRegistration\)/);
 assert.doesNotMatch(picker,/displayName|c\.name/);
 assert.match(app,/openGrimoireFromPicker/);
@@ -485,8 +485,8 @@ assert.match(app,/await analyzeCapturedCircle\(circle,creationInkCount\)/,'camer
 assert.match(app,/await revealOriginal\(analyzed,result\.failed\)/,'both results use the original reveal');
 assert.match(app,/const request=\{id:circle\.id,type:'capture',epoch:photoAnalysisEpoch,origin:circle\.origin\}/,
  'analysis retains whether capture came from handwritten editor');
-assert.match(app,/const drawn=capture&&request\.origin==='drawn';[\s\S]*?if\(drawn\)\{\s*cameraReturnScroll=null;\s*show\('library'\);\s*drawingEditor\.resume\(\);\s*\}else if\(capture\)\{show\('library'\);returnToCameraScroll\(\);openCircleCamera\(\);\}/,
- 'cancelled handwriting resumes editor, camera capture returns to modal');
+assert.match(app,/const drawn=capture&&request\.origin==='drawn';\s*const synthesized=capture&&request\.origin==='synthesized';[\s\S]*?if\(drawn\)\{\s*cameraReturnScroll=null;\s*show\('library'\);\s*drawingEditor\.resume\(\);\s*\}else if\(synthesized\)\{\s*cameraReturnScroll=null;\s*show\('library'\);\s*synthesizer\.resume\(\);\s*\}else if\(capture\)\{show\('library'\);returnToCameraScroll\(\);openCircleCamera\(\);\}/,
+ 'cancelled handwriting/synthesis resumes its dialog, camera capture returns to modal');
 assert.doesNotMatch(page,/id="analysisMisfire"/,'no extra result format is introduced');
 assert.match(page,/3〜5 SIGILS/);
 assert.match(page,/id="circleCounter"/);

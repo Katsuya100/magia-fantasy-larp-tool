@@ -1,0 +1,335 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import vm from 'node:vm';
+import {
+ SYNTHESIZED_POWER_RATE,SYNTHESIZED_FONT_FAMILY,MIN_DUNGEON_POWER,
+ CIRCLE_PATTERNS,SPELL_VARIATIONS,SIGIL_DESIGNS,
+ synthesizedPower,createSynthesisRecipe,paintSynthesizedCircle,initCircleSynthesizer
+} from '../assets/js/dungeon-circle-synthesize.mjs';
+import {openStore,getProfile,allCircles,saveProfile} from '../assets/js/dungeon-store.mjs';
+import {fakeDungeonBrowser} from './helpers/fake-dungeon-browser.mjs';
+
+// 1. Power scaling matches the former hand-drawn 60% reduction.
+assert.equal(SYNTHESIZED_POWER_RATE,0.6);
+assert.match(SYNTHESIZED_FONT_FAMILY,/Yuji Mai/);
+assert.equal(MIN_DUNGEON_POWER,250);
+for(const [raw,expected] of [[1,151],[100,180],[200,210],[250,225],[400,270],[416,275],[417,275],[418,275],[500,300],[833,500],[834,500],[835,501],[1000,600]]){
+ assert.equal(synthesizedPower(raw),expected,'60% auto-synthesized reduction after scaling '+raw);
+}
+assert.equal(synthesizedPower(500,0.8),400);
+assert.throws(()=>synthesizedPower(0));
+assert.throws(()=>synthesizedPower(NaN));
+assert.throws(()=>synthesizedPower(500,0));
+assert.throws(()=>synthesizedPower(500,1.2));
+
+// 2. Pattern geometry and ink luminance invariants.
+assert.equal(CIRCLE_PATTERNS.length,6);
+assert.equal(new Set(CIRCLE_PATTERNS.map(p=>p.id)).size,6);
+for(const p of CIRCLE_PATTERNS){
+ assert.ok(p.outerRadius>=0.42&&p.outerRadius<=0.435,'outer radius near camera guide: '+p.id);
+ const ratio=p.innerRadius/p.outerRadius;
+ assert.ok(ratio>=0.70&&ratio<=0.76,'optimal inner/outer ratio for detection: '+p.id);
+ assert.match(p.inkColor,/^#[0-9a-f]{6}$/i);
+ const r=parseInt(p.inkColor.slice(1,3),16),g=parseInt(p.inkColor.slice(3,5),16),b=parseInt(p.inkColor.slice(5,7),16);
+ const lum=0.299*r+0.587*g+0.114*b;
+ assert.ok(lum<60,'ink must be dark enough for OCR/structure detection: '+p.id+' lum='+lum);
+}
+
+// 3. Spell variations: 7 attributes x 4, uppercase English, zero forbidden lexicon words.
+const lexicon=JSON.parse(await readFile(new URL('../assets/data/kotodama-lexicon.json',import.meta.url),'utf8'));
+const forbidden=new Set(lexicon.forbidden);
+const attrs=['flame','bolt','aqua','gravity','storm','law','chaos'];
+assert.equal(SPELL_VARIATIONS.length,28);
+assert.equal(new Set(SPELL_VARIATIONS.map(s=>s.id)).size,28);
+for(const attr of attrs){
+ const group=SPELL_VARIATIONS.filter(s=>s.attribute===attr);
+ assert.equal(group.length,4,'4 spells per attribute: '+attr);
+ for(const spell of group){
+  assert.match(spell.text,/^[A-Z]+ [A-Z]+ [A-Z]+ [A-Z]+$/,'exactly 4 uppercase English words: '+spell.id);
+  const words=spell.text.toLowerCase().split(' ');
+  assert.equal(new Set(words).size,4,'all 4 words unique in '+spell.id);
+  const bad=words.filter(w=>forbidden.has(w));
+  assert.deepEqual(bad,[],'no forbidden word in '+spell.id);
+ }
+}
+
+// 4. Sigil designs: 4 roles x 4, normalized bounds.
+const roles=['attack','defense','support','debuff'];
+assert.equal(SIGIL_DESIGNS.length,16);
+assert.equal(new Set(SIGIL_DESIGNS.map(s=>s.id)).size,16);
+for(const role of roles){
+ const group=SIGIL_DESIGNS.filter(s=>s.role===role);
+ assert.equal(group.length,4,'4 sigils per role: '+role);
+ for(const sig of group){
+  assert.ok(sig.strokes.length>=1,'has strokes: '+sig.id);
+  for(const stroke of sig.strokes){
+   assert.ok(stroke.length>=2,'valid stroke points: '+sig.id);
+   for(const [x,y] of stroke){
+    assert.ok(Math.hypot(x,y)<=1.0,'normalized within unit disk: '+sig.id);
+   }
+  }
+ }
+}
+
+// 5. Pure-JS rasterizer check against ImageAnalysisCore.detectClosedPathsJs and analyzeSigilMetricsJs.
+const coreSource=await readFile(new URL('../assets/js/image-analysis-core.js',import.meta.url),'utf8');
+const coreCtx=vm.createContext({});
+vm.runInContext(coreSource,coreCtx,{filename:'image-analysis-core.js'});
+const {detectClosedPathsJs,analyzeSigilMetricsJs}=coreCtx.ImageAnalysisCore;
+
+function makeBuf(w,h){
+ const buf=new Uint8ClampedArray(w*h*4);
+ buf.fill(240);
+ for(let i=3;i<buf.length;i+=4)buf[i]=255;
+ return buf;
+}
+function drawDisc(buf,w,h,cx,cy,r,col){
+ const x0=Math.max(0,Math.floor(cx-r)),x1=Math.min(w-1,Math.ceil(cx+r));
+ const y0=Math.max(0,Math.floor(cy-r)),y1=Math.min(h-1,Math.ceil(cy+r));
+ const r2=r*r;
+ for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+  if((x-cx)**2+(y-cy)**2<=r2){
+   const o=(y*w+x)*4;
+   buf[o]=col[0];buf[o+1]=col[1];buf[o+2]=col[2];
+  }
+ }
+}
+function drawSeg(buf,w,h,ax,ay,bx,by,width,col){
+ const r=width/2,dist=Math.hypot(bx-ax,by-ay),steps=Math.max(1,Math.ceil(dist*2));
+ for(let i=0;i<=steps;i++){
+  const t=i/steps;
+  drawDisc(buf,w,h,ax+(bx-ax)*t,ay+(by-ay)*t,r,col);
+ }
+}
+function drawRing(buf,w,h,radiusFrac,widthFrac,pat){
+ const c=w/2,rad=w*radiusFrac,lw=w*widthFrac,steps=360;
+ let px,py;
+ for(let i=0;i<=steps;i++){
+  const t=i*Math.PI*2/steps;
+  const wav=(Math.sin(t*pat.wobbleFreqA+2)+Math.sin(t*pat.wobbleFreqB-1)*0.5)*w*pat.wobbleAmp;
+  const x=c+(rad+wav)*Math.cos(t),y=c+(rad+wav)*Math.sin(t);
+  if(i>0)drawSeg(buf,w,h,px,py,x,y,lw,[35,25,20]);
+  px=x;py=y;
+ }
+}
+const S=512;
+for(const pat of CIRCLE_PATTERNS){
+ const buf=makeBuf(S,S);
+ const c=S/2,outer=S*pat.outerRadius;
+ if(pat.ornament==='radial-ticks'||pat.ornament==='outer-ticks-dots'){
+  const count=pat.ornament==='radial-ticks'?24:16;
+  for(let i=0;i<count;i++){
+   const t=i*Math.PI*2/count;
+   const r0=outer+S*0.018,r1=outer+S*(i%2===0?0.036:0.026);
+   drawSeg(buf,S,S,c+r0*Math.cos(t),c+r0*Math.sin(t),c+r1*Math.cos(t),c+r1*Math.sin(t),1.6,[74,56,41]);
+  }
+  if(pat.ornament==='outer-ticks-dots'){
+   for(let i=0;i<count;i++){
+    const t=(i+0.5)*Math.PI*2/count,r=outer+S*0.026;
+    drawDisc(buf,S,S,c+r*Math.cos(t),c+r*Math.sin(t),S*0.0045,[74,56,41]);
+   }
+  }
+ }else if(pat.ornament==='outer-dots'){
+  for(let i=0;i<36;i++){
+   const t=i*Math.PI*2/36,r=outer+S*0.024;
+   drawDisc(buf,S,S,c+r*Math.cos(t),c+r*Math.sin(t),S*(i%3===0?0.0055:0.0032),[45,63,94]);
+  }
+ }else if(pat.ornament==='corner-marks'){
+  const pad=S*0.065,arm=S*0.075;
+  for(const [x,y,dx,dy] of [[pad,pad,1,1],[S-pad,pad,-1,1],[S-pad,S-pad,-1,-1],[pad,S-pad,1,-1]]){
+   drawSeg(buf,S,S,x,y+dy*arm,x,y,2,[61,47,36]);
+   drawSeg(buf,S,S,x,y,x+dx*arm,y,2,[61,47,36]);
+  }
+ }else if(pat.ornament==='cardinal-diamonds'){
+  const d=S*0.016,r=outer+S*0.034;
+  for(let i=0;i<4;i++){
+   const t=i*Math.PI/2;
+   drawDisc(buf,S,S,c+r*Math.cos(t),c+r*Math.sin(t),d*0.7,[99,42,36]);
+  }
+ }
+ drawRing(buf,S,S,pat.outerRadius,pat.outerWidth,pat);
+ drawRing(buf,S,S,pat.innerRadius,pat.innerWidth,pat);
+ const paths=detectClosedPathsJs(buf,S,S);
+ assert.ok(paths.outer&&paths.inner,'both rings detected for '+pat.id);
+ assert.ok(Math.abs(paths.outer.r/S-pat.outerRadius)<0.03,'outer radius match for '+pat.id);
+ assert.ok(Math.abs(paths.inner.r/S-pat.innerRadius)<0.03,'inner radius match for '+pat.id);
+ assert.ok(paths.circleAccuracy>0.9,'high circle accuracy for '+pat.id);
+}
+const innerR=0.312*S;
+const fakePaths={inner:{x:S/2,y:S/2,r:innerR,radii:Array(360).fill(innerR)}};
+const sigilScale=innerR*0.86;
+for(const sig of SIGIL_DESIGNS){
+ const buf=makeBuf(S,S);
+ for(const stroke of sig.strokes){
+  for(let i=1;i<stroke.length;i++){
+   drawSeg(buf,S,S,
+    S/2+stroke[i-1][0]*sigilScale,S/2+stroke[i-1][1]*sigilScale,
+    S/2+stroke[i][0]*sigilScale,S/2+stroke[i][1]*sigilScale,
+    S*0.0115,[25,20,18]);
+  }
+ }
+ const {scores}=analyzeSigilMetricsJs(buf,S,S,fakePaths);
+ const ranked=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
+ assert.equal(ranked[0][0],sig.role,'sigil '+sig.id+' classified as '+sig.role+' (got '+ranked[0][0]+')');
+ assert.ok(ranked[0][1]-ranked[1][1]>0.15,'clear classification margin for '+sig.id);
+}
+
+// 6. Recipe reshuffle avoids repeating the same recipeId.
+let calls=0;
+const seq=[0,0,0,0,0,0,0,0.5,0.5,0.5,0.9];
+const rigged=()=>seq[Math.min(calls++,seq.length-1)];
+const firstRecipe=createSynthesisRecipe(rigged);
+const secondRecipe=createSynthesisRecipe(rigged,firstRecipe);
+assert.notEqual(secondRecipe.recipeId,firstRecipe.recipeId,'shuffle produces a different combination');
+
+// 7. Canvas painting uses Yuji Mai font and draws parchment, rings, text, and sigil.
+const ops=[];
+const fakeCtx={
+ font:'',fillStyle:'',strokeStyle:'',lineWidth:0,lineCap:'',lineJoin:'',textAlign:'',textBaseline:'',globalAlpha:1,
+ clearRect(){},drawImage(...args){ops.push(['image',args[0]]);},fillRect(){ops.push(['fillRect']);},
+ beginPath(){},moveTo(){},lineTo(){},closePath(){},arc(){},stroke(){ops.push(['stroke',this.strokeStyle]);},fill(){},
+ save(){},restore(){},translate(){},rotate(){},
+ fillText(ch){ops.push(['text',ch,this.font]);},
+ measureText(ch){return {width:String(ch).length*10};},
+ createRadialGradient(){return {addColorStop(){}};}
+};
+const fakeCanvas={width:0,height:0,getContext:()=>fakeCtx};
+const parchmentImg={naturalWidth:256};
+paintSynthesizedCircle(fakeCanvas,firstRecipe,{size:256,parchmentImage:parchmentImg});
+assert.ok(ops.some(o=>o[0]==='image'&&o[1]===parchmentImg));
+const textOps=ops.filter(o=>o[0]==='text');
+assert.ok(textOps.length>10,'draws spell characters around the ring');
+assert.ok(textOps.every(o=>o[2].includes('Yuji Mai')),'uses Yuji Mai handwritten font');
+
+// 8. Dialog controller open / shuffle / close / confirm / resume.
+const nodes=new Map();
+function makeEl(id){
+ const handlers=new Map();
+ const el={
+  id,open:false,disabled:false,textContent:'',width:0,height:0,naturalWidth:256,
+  addEventListener(name,fn){handlers.set(name,fn);},
+  dispatch(name,arg={}){return handlers.get(name)?.(arg);},
+  focus(){doc.activeElement=this;},
+  getContext:()=>fakeCtx,
+  decode:async()=>{},
+  showModal(){this.open=true;},
+  close(){this.open=false;this.dispatch('close');}
+ };
+ nodes.set(id,el);return el;
+}
+for(const id of ['circleSynthesizeDialog','circleSynthesizePreview','circleSynthesizeStatus','circleSynthesizeClose','circleSynthesizeShuffle','circleSynthesizeConfirm','circleDrawingParchment'])makeEl(id);
+const priorFocus=makeEl('priorFocus');
+const doc={
+ activeElement:priorFocus,
+ getElementById:id=>nodes.get(id),
+ createElement:()=>({width:0,height:0,getContext:()=>fakeCtx,toBlob:(cb,type)=>cb(new Blob(['synth'],{type}))})
+};
+const savedImages=[];
+const synth=initCircleSynthesizer(doc,{onSave:async blob=>savedImages.push(blob)});
+synth.open();
+assert.equal(nodes.get('circleSynthesizeDialog').open,true);
+const beforeTexts=textOps.length;
+ops.length=0;
+nodes.get('circleSynthesizeShuffle').dispatch('click');
+assert.ok(ops.some(o=>o[0]==='text'),'shuffle repaints preview');
+assert.ok(beforeTexts>0);
+nodes.get('circleSynthesizeConfirm').dispatch('click');
+await new Promise(resolve=>setImmediate(resolve));
+assert.equal(nodes.get('circleSynthesizeDialog').open,false);
+assert.equal(savedImages.length,1);
+assert.equal(savedImages[0].type,'image/jpeg');
+synth.resume();
+assert.equal(nodes.get('circleSynthesizeDialog').open,true,'resume reopens preview');
+nodes.get('circleSynthesizeClose').dispatch('click');
+assert.equal(nodes.get('circleSynthesizeDialog').open,false);
+assert.equal(doc.activeElement,priorFocus);
+
+// 9. App integration: first choice 3-way, power reallocation (drawn = camera = unscaled, synthesized = 60%), detail labels, and magic ink.
+const wait=async(check,msg)=>{const end=Date.now()+9000;while(Date.now()<end){if(await check())return;await new Promise(r=>setTimeout(r,20));}throw Error('Timeout: '+msg);};
+const env=fakeDungeonBrowser(),appDoc=env.document,$=id=>appDoc.getElementById(id);
+const parchmentEl=$('circleDrawingParchment');parchmentEl.naturalWidth=256;parchmentEl.decode=async()=>{};
+const origRandom=Math.random;Math.random=()=>0.5;
+try{
+ const appModule=await import('../assets/js/dungeon-app.mjs?integration=synth');
+ await wait(()=>$('aiNoticeDialog').open||$('backupSetupDialog').open,'initial startup dialog');
+ if($('aiNoticeDialog').open)await $('confirmAiNotice').fire('click');
+ await wait(()=>$('backupSetupDialog').open,'backup setup');
+ await $('setupWithoutBackup').fire('click');
+ await wait(()=>$('nameDialog').open,'name dialog');
+ $('playerNameInput').value='合成術師';
+ await $('nameForm').fire('submit');
+ await wait(()=>$('circleFirstChoiceDialog').open,'first choice');
+ assert.equal($('circleFirstChoiceSynthesize').disabled,false);
+ await $('circleFirstChoiceSynthesize').fire('click');
+ assert.equal($('circleFirstChoiceDialog').open,false);
+ assert.equal($('circleSynthesizeDialog').open,true,'first choice opens synthesize preview');
+ await $('circleSynthesizeShuffle').fire('click');
+ assert.equal($('circleSynthesizeDialog').open,true);
+ // Analyzer returns raw 500 -> synthesized should become 300 (60%).
+ env.analyzerState.attribute='flame';
+ env.analyzerState.role='攻撃';
+ env.analyzerState.power='500';
+ await $('circleSynthesizeConfirm').fire('click');
+ await wait(async()=>(await allCircles(await openStore(env.factory))).length===1,'synthesized circle saved');
+ let db=await openStore(env.factory);
+ let circles=await allCircles(db);
+ const synthCircle=circles[0];
+ assert.equal(synthCircle.origin,'synthesized');
+ assert.equal(synthCircle.analysis.power,300,'synthesized gets 60% power scaling');
+ assert.equal(synthCircle.powerScaleVersion,2);
+ // Check detail label for synthesized
+ await appDoc.click({disabled:false,dataset:{circleDetail:synthCircle.id},closest(){return this;}});
+ assert.match($('magicDetailsStats').innerHTML,/簡易（自動合成）/);
+ await $('closeMagicDetails').fire('click');
+ // Check synthesized with magic ink (2 inks on raw 500 -> 300 * 1.2 = 360)
+ const p=await getProfile(db);
+ await saveProfile(db,{...p,magicInk:2});
+ await appModule.refreshDungeonViewFromBackup();
+ await appDoc.click({disabled:false,dataset:{view:'library'},closest(){return this;}});
+ await $('openCircleSynthesize').fire('click');
+ assert.equal($('magicInkDialog').open,true,'ink dialog appears before synthesize');
+ $('magicInkCount').value='2';
+ await $('confirmMagicInk').fire('click');
+ assert.equal($('circleSynthesizeDialog').open,true);
+ await $('circleSynthesizeConfirm').fire('click');
+ await wait(async()=>(await allCircles(await openStore(env.factory))).length===2,'inked synthesized saved');
+ circles=await allCircles(await openStore(env.factory));
+ const inkedSynth=circles.find(c=>c.id!==synthCircle.id);
+ assert.equal(inkedSynth.analysis.power,360,'ink applies after 60% synthesized adjustment');
+ assert.equal((await getProfile(await openStore(env.factory))).magicInk,0);
+ // Check photo (camera) power on raw 500 -> 500 (no reduction).
+ await $('openCircleCamera').fire('click');
+ // Skip tutorial if not yet done
+ if($('tutorialOverlay').hidden===false){await $('tutorialSkip').fire('click');await wait(()=>$('circleCameraDialog').open,'camera reopened');}
+ await wait(()=>!$('cameraCapture').disabled,'camera ready');
+ await $('cameraCapture').fire('click');
+ await wait(async()=>(await allCircles(await openStore(env.factory))).length===3,'photo saved');
+ circles=await allCircles(await openStore(env.factory));
+ const photoCircle=circles.find(c=>!c.origin);
+ assert.equal(photoCircle.analysis.power,500,'camera capture keeps full power');
+ await appDoc.click({disabled:false,dataset:{circleDetail:photoCircle.id},closest(){return this;}});
+ assert.match($('magicDetailsStats').innerHTML,/本格（撮影）/);
+ await $('closeMagicDetails').fire('click');
+ // Check hand-drawn circle power on raw 500 -> 500 (matches camera, no 60% reduction!).
+ await $('openCircleDrawing').fire('click');
+ assert.equal($('circleDrawingDialog').open,true);
+ const pad=$('circleDrawingPad');
+ const ptr=(id,x,y)=>({pointerId:id,clientX:x,clientY:y,pointerType:'touch',preventDefault(){}});
+ pad.fire('pointerdown',ptr(1,80,80));pad.fire('pointermove',ptr(1,160,180));pad.fire('pointerup',ptr(1,160,180));
+ await $('circleDrawingConfirm').fire('click');
+ pad.fire('pointerdown',ptr(2,90,90));pad.fire('pointermove',ptr(2,170,190));pad.fire('pointerup',ptr(2,170,190));
+ await $('circleDrawingConfirm').fire('click');
+ await wait(async()=>(await allCircles(await openStore(env.factory))).length===4,'drawn circle saved');
+ circles=await allCircles(await openStore(env.factory));
+ const drawnCircle=circles.find(c=>c.origin==='drawn');
+ assert.equal(drawnCircle.analysis.power,500,'hand-drawn circle now matches camera capture power (no 60% penalty)');
+ assert.equal(drawnCircle.powerScaleVersion,undefined,'drawn no longer gets sub-250 marker');
+ await appDoc.click({disabled:false,dataset:{circleDetail:drawnCircle.id},closest(){return this;}});
+ assert.match($('magicDetailsStats').innerHTML,/本格（手書き）/);
+ await $('closeMagicDetails').fire('click');
+}finally{
+ Math.random=origRandom;
+ env.restore();
+}
+
+console.log('PASS auto-synthesized circle patterns (6), spells (28), sigils (16), Yuji Mai rendering, 60% power reallocation, and UI integration');

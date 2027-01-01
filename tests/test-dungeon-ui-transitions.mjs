@@ -10,8 +10,8 @@ const [html,css,app,tutorial,drawing]=await Promise.all([
 ]);
 assert.equal(DUNGEON_MODAL_DURATION_MS,200);
 const dialogs=[...html.matchAll(/<dialog id="([^"]+)"/g)].map(match=>match[1]);
-assert.equal(dialogs.length,24,'one carry confirmation is added; obsolete recovery and overwrite dialogs remain removed');
-assert.equal(new Set(dialogs).size,24);
+assert.equal(dialogs.length,25,'one carry confirmation and synthesize preview are added; obsolete recovery and overwrite dialogs remain removed');
+assert.equal(new Set(dialogs).size,25);
 assert.ok(dialogs.includes('googleDriveConflictDialog')&&dialogs.includes('googleDriveExpiredDialog'),'one cloud chooser and the auth-expiry dialog remain');
 assert.ok(!dialogs.includes('googleDriveOverwriteDialog'),'old cloud overwrite confirmation must not return');
 assert.ok(dialogs.includes('emptyCarryDepartureDialog'),'the no-item departure confirmation uses a native dialog');
@@ -60,7 +60,7 @@ assert.equal(arriving.hidden,true);
 // Every native dialog action, including changing the existing adventurer name,
 // camera, recovery, drawing, Drive confirmations and magic-stone help, uses
 // the same browser-local animation path (not window.alert/prompt/confirm).
-const sources=['assets/js/dungeon-app.mjs','assets/js/dungeon-circle-draw.mjs',
+const sources=['assets/js/dungeon-app.mjs','assets/js/dungeon-circle-draw.mjs','assets/js/dungeon-circle-synthesize.mjs',
  'assets/js/dungeon-cloud-sync.mjs','assets/js/dungeon-magic-stone-tutorial.mjs'];
 let opens=0,closes=0;
 for(const file of sources){
@@ -168,6 +168,7 @@ const fixed=['saveErrorDialog','backupSetupDialog','circleFirstChoiceDialog','ma
 const overlayFlows={
  circleDrawingDialog:['circleDrawingClose','閉じる'],
  circleCameraDialog:['cameraStop','閉じる'],
+ circleSynthesizeDialog:['circleSynthesizeClose','閉じる'],
  imageRepairDialog:['imageRepairLater','あとで'],
  creatorCongratulationsDialog:['creatorCongratulationsClose','閉じる'],
  milestoneChoiceDialog:['milestoneClose','閉じる']
@@ -223,7 +224,7 @@ for(const id of compactConfirmations){
  assert.match(content,/id="cancelEmptyCarryDeparture"[^>]*>戻る<\/button>/,'carry confirmation has its back action');
  assert.match(content,/id="confirmEmptyCarryDeparture"[^>]*>そのまま出発<\/button>/,'carry confirmation has its departure action');
 }
-assert.equal(Object.keys(closable).length+fixed.length+Object.keys(overlayFlows).length+drawingLessons.length+compactConfirmations.length,dialogs.length,'all 24 native dialogs accounted for; obsolete Drive confirmation removed');
+assert.equal(Object.keys(closable).length+fixed.length+Object.keys(overlayFlows).length+drawingLessons.length+compactConfirmations.length,dialogs.length,'all 25 native dialogs accounted for; obsolete Drive confirmation removed');
 for(const id of drawingLessons){
  assert.match(tagOf(id),/data-dungeon-frame="fixed"/,'drawing lesson is a fixed frame without close rail');
  const content=dialogMarkup(id);
