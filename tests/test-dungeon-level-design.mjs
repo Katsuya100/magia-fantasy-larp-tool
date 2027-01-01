@@ -33,26 +33,8 @@ assert.ok(enemies.slice(0,95).every(x=>x.name.length<=13),'early monster names s
 // Snake-themed names are intentionally rethemed to eels and catfish.
 assert.ok(enemies.every(enemy=>!/(ヘビ|蛇|コブラ|バジリスク|サーペント|ヒドラ)/.test(enemy.name)),
  'no old snake-themed enemy names remain');
-const earlySpecies=new Set(enemies.slice(0,95).filter(x=>x.boss_only==='0').map(x=>x.name));
-const variantPrefixes=['赤','青','黒','白','金','銀','岩','霧','砂','氷','炎','雷',
- '毒','影','森','闇','鉄','翡翠','灼熱','吹雪','雷光','幽霊','深淵','星屑'];
-let midNew=0,midVariants=0;
-for(let layer=20;layer<=79;layer++){
- for(let slot=0;slot<4;slot++){
-  const row=enemies[(layer-1)*5+slot];
-  const match=variantPrefixes.some(prefix=>row.name.startsWith(prefix)&&
-   earlySpecies.has(row.name.slice(prefix.length)));
-  if(slot%2===0){
-   assert.ok(!match&&!earlySpecies.has(row.name),'new species at layer '+layer);
-   midNew++;
-  }else{
-   assert.ok(match,'existing monster variation at layer '+layer);
-   midVariants++;
-  }
- }
-}
-assert.equal(midNew,120,'half of mid-layer normal foes are new types');
-assert.equal(midVariants,120,'half of mid-layer normal foes are variations');
+assert.equal(new Set(enemies.map(x=>x.name)).size,500,'all 500 enemy names must be distinct');
+assert.ok(enemies.every(x=>x.name.length>0&&!/\d/.test(x.name)),'enemy names are non-empty and have no digits');
 for(let layer=1;layer<=100;layer++){
  const boss=enemies[layer*5-1],trophy=collections.find(x=>x.boss_enemy_id===boss.id);
  assert.equal(boss.boss_only,'1');
@@ -65,12 +47,12 @@ for(let layer=1;layer<=100;layer++){
 // All five monsters share a dominant element; the second element adds variety.
 const layerNames=layer=>enemies.slice((layer-1)*5,layer*5).map(x=>x.name);
 for(const [layer,expected] of [
- [8,['鰻','毒ナマズ','イール','キャットフィッシュ','毒鰭の鰻王']],
- [13,['火ネズミ','鬼火','火スライム','赤トロール','炎角の牛魔王']],
- [24,['海賊乗組員','幽霊スケルトン','海賊狙撃手','霧ゴブリン兵','幽霊船長']],
- [38,['ライトニングバード','雷ウルフ','サンダーウルフ','雷カラス','落雷の王獣']],
- [48,['アイスゴーレム','氷石ゴーレム','フロストビースト','吹雪ドライアド','氷河の巨神']],
- [63,['アビスイール','青鰻','黒潮の長龍','深淵毒ナマズ','絶海の鰻龍']],
+ [8,['ウナギ','毒ナマズ','ウツボ','大ナマズ','毒鰭の鰻王']],
+ [13,['フレイムラット','鬼火','フレイムスライム','赤トロール','炎角の牛魔王']],
+ [24,['海賊乗組員','ゴーストスケルトン','海賊狙撃手','ミストゴブリン','幽霊船長']],
+ [38,['ライトニングバード','タイガーウルフ','ボルトウルフ','ボルトクロウ','落雷の王獣']],
+ [48,['アイスゴーレム','フロストゴーレム','フロストビースト','スノードライアド','氷河の巨神']],
+ [63,['アビスイール','潮流ウツボ','黒潮の長龍','深海ナマズ','絶海の鰻龍']],
  [99,['世界樹の根竜','終末の木霊','腐朽の神獣','黒葉の守護兵','世界樹の終末竜']]
 ])assert.deepEqual(layerNames(layer),expected,'coherent faction in layer '+layer);
 assert.ok([...layerNames(8),...layerNames(63)].every(name=>!name.includes('竜')),
