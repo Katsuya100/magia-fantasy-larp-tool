@@ -2270,6 +2270,7 @@ html,body{overflow-x:clip}
  text-align:left;
 }
 .backup-sync-warning strong{color:inherit}
+#aiNoticeDialog .buttons{margin-top:14px}
 #backupSetupDialog .buttons{margin-top:14px}
 #backupSetupDialog #backupSetupStatus{white-space:pre-line}
 #googleDriveConflictDialog [data-role="description"]{white-space:pre-line}

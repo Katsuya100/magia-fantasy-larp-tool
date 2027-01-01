@@ -141,6 +141,11 @@ try{
  assert.equal((await allCircles(db)).length,0,'deletion clears the grimoire and images');
  assert.equal($('deleteDataDialog').open,false,'confirmation modal closes');
  assert.equal($('prepare').hidden,false,'reset returns to preparation');
+ assert.equal($('aiNoticeDialog').open,true,'reset returns to the AI notice before backup choice');
+ assert.equal($('backupSetupDialog').open,false,'reset waits for AI notice before backup choice');
+ assert.equal($('nameDialog').open,false,'reset waits for backup choice before naming');
+ await $('confirmAiNotice').fire('click');
+ assert.equal($('aiNoticeDialog').open,false,'continue closes AI notice after reset');
  assert.equal($('backupSetupDialog').open,true,'reset returns to backup choice before new adventurer naming');
  assert.equal($('nameDialog').open,false,'reset waits for backup choice before naming');
  await $('setupWithoutBackup').fire('click');
