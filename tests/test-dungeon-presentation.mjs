@@ -581,6 +581,7 @@ assert.match(page,/id="avatarPicker" class="avatar-picker"/,'avatar selector mar
 assert.match(css,/\.avatar-picker\{[^}]*grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/,'avatar picker renders compact 4-column grid');
 assert.match(css,/\.avatar-thumb-sprite,\s*\.portrait-seal \.portrait-avatar-sprite\{[^}]*animation:hd2d-sprite-idle-strip var\(--sprite-duration,960ms\) steps\(8,end\) infinite/,'avatar picker and profile portrait loop idle strip frames');
 assert.match(css,/@media\(prefers-reduced-motion:reduce\)\{\s*\.avatar-thumb-sprite,\s*\.portrait-seal \.portrait-avatar-sprite\{animation:none/,'avatar idle animation respects prefers-reduced-motion');
+assert.match(css,/#battleArena\.hd2d-arena \.battle-ceremony\[data-event="encounter"\] strong\{[^}]*-webkit-text-stroke:[^;}]+;[^}]*paint-order:stroke fill/,'HD-2D encounter title uses dark outline for contrast');
 assert.match(css,/\.relic-card\.discovered\[data-rarity="common"\] \.relic-art\{box-shadow:none\}/,'only common loses the surrounding aura');
 assert.match(css,/\.relic-card\.discovered\[data-rarity="common"\] \.relic-glyph,[\s\S]*?\.relic-card\.discovered\[data-rarity="common"\] \.relic-rarity\{text-shadow:none\}/,'common text does not glow');
 for(const rarity of ['uncommon','rare','epic','legendary']){
