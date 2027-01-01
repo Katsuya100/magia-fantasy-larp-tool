@@ -1,12 +1,12 @@
 import * as G from './dungeon-core.mjs?v=20261106.339';
 import {inkEnhancedAnalysis,MAGIC_INK_NAME} from './dungeon-ink.mjs?v=20261106.339';
-import {playCombatSequence,playBattleCeremony,effectCaption,effectDuration,ENEMY_FINISH_HIT_STOP_MS,attackHitAffinity,magicEffectTier,bossCeremonyTier,ceremonyDuration,treasureChestMarkup,combatPhaseDuration,fatalSide} from './dungeon-combat-fx.mjs?v=20261231.376';
-import {createBattleInputBuffer,canReplayBufferedBattleCommand} from './dungeon-battle-input.mjs?v=20261231.376';
-import {captureCombatFxEcho,disposeCombatEchoes} from './dungeon-combat-fx-echo.mjs?v=20261231.376';
+import {playCombatSequence,playBattleCeremony,effectCaption,effectDuration,ENEMY_FINISH_HIT_STOP_MS,attackHitAffinity,magicEffectTier,bossCeremonyTier,ceremonyDuration,treasureChestMarkup,combatPhaseDuration,fatalSide} from './dungeon-combat-fx.mjs?v=20270101.378';
+import {createBattleInputBuffer,canReplayBufferedBattleCommand} from './dungeon-battle-input.mjs?v=20270101.378';
+import {captureCombatFxEcho,disposeCombatEchoes} from './dungeon-combat-fx-echo.mjs?v=20270101.378';
 import {canDepartWithCircles,circleSummary,circleCardInfo,circleDetails,isRevealed,revealOnUse,newCapturedCircle,savePreanalysis,normalizeAnalysisResult,successfulDungeonAnalysis,failedDungeonAnalysis,circleEffectDetails} from './dungeon-magic-knowledge.mjs?v=20261106.339';
 import {prepareCircles,prepareItems,setSlot,pickedValues,needsEmptyCarryConfirmation,isFull,ensureItemInstances,saveCarrySlots,restoreCarrySlots,validCarrySlots} from './dungeon-loadout.mjs?v=20261106.339';
-import {spellGrid,itemGrid,alchemyItemGrid,circleChoices,itemChoices,circleEffectBadges,itemSymbol,itemEffectText,itemEffectIcons} from './dungeon-preparation-ui.mjs?v=20261231.376';
-import {alchemyAutoSelect,alchemyEntryError,alchemyCraftError,craftAlchemy} from './dungeon-alchemy.mjs?v=20261231.376';
+import {spellGrid,itemGrid,alchemyItemGrid,circleChoices,itemChoices,circleEffectBadges,itemSymbol,itemEffectText,itemEffectIcons} from './dungeon-preparation-ui.mjs?v=20270101.378';
+import {alchemyAutoSelect,alchemyEntryError,alchemyCraftError,craftAlchemy} from './dungeon-alchemy.mjs?v=20270101.378';
 import {circleListIndexes,itemListIndexes,collectionListIndexes,collectionRarityMarks} from './dungeon-list-view.mjs?v=20261106.339';
 import {relicSymbolSvg} from './dungeon-relic-symbols.mjs?v=20261106.339';
 import {newestCirclesFirst,nextCircleRegistration} from './dungeon-circle-order.mjs?v=20261106.339';
@@ -15,13 +15,13 @@ import {enemyForFight,layerForFight,shuffledLayerEnemyIds,isBonusLayer,bonusColl
 import {FIGHTS_PER_LAYER,isLayerBoss,encounterLabel,battleHeading,battleEncounter,clearedLayer,recordReturnedLayer,deepestReturnedLayer,recordReachedLayer,deepestReachedLayer,hasHundredFloorCrown,dungeonDepthBlend} from './dungeon-progress.mjs?v=20261106.339';
 import {upgradeCircle,savedUpgrade,combatSpell,upgradeStoneCost} from './dungeon-upgrades.mjs?v=20261106.339';
 import {openStore,allCircles,putCircle,deleteCircle,saveProfile,getProfile,readDungeonSnapshot,clearDungeonData,saveProfileWithCircles,saveHeirName} from './dungeon-store.mjs?v=20261106.339';
-import {initDungeonCloudSync} from './dungeon-cloud-sync.mjs?v=20261231.376';
+import {initDungeonCloudSync} from './dungeon-cloud-sync.mjs?v=20270101.378';
 import {verifyLocalSnapshot} from './dungeon-cloud-integrity.mjs?v=20261106.339';
 import {createDungeonPhotoManager} from './dungeon-photo-manager.mjs?v=20261106.339';
 import {clearLegacyThumbnailCache} from './dungeon-legacy-cache.mjs?v=20261106.339';
-import {RETURN_XP_DURATION_MS,returnXpFrame} from './dungeon-return-fx.mjs?v=20261231.376';
+import {RETURN_XP_DURATION_MS,returnXpFrame} from './dungeon-return-fx.mjs?v=20270101.378';
 import {ADVENTURER_RANKS,highestRankLayer,rankTitle,rankBadgeName,unlockedStartLayers,allowedStartLayer,recordRankCombat,rankBadgeDrop,pendingRankBadgeNames,acquireAdventurerRank} from './dungeon-ranks.mjs?v=20261106.339';
-import {statusBadges} from './dungeon-status-ui.mjs?v=20261231.376';
+import {statusBadges} from './dungeon-status-ui.mjs?v=20270101.378';
 import {supportPromptForReturn} from './dungeon-support.mjs?v=20261106.339';
 import {adventurerShareData,adventurerShareText,adventurerXUrl,paintAdventurerCard,DUNGEON_SHARE_URL} from './dungeon-share.mjs?v=20261106.339';
 import {initCircleTutorial} from './dungeon-tutorial.mjs?v=20261106.339';
@@ -34,9 +34,9 @@ import {isDungeonNameBlocked} from './dungeon-name-filter.mjs?v=20261106.339';
 import {initCircleDrawing,withDrawnPowerFloor} from './dungeon-circle-draw.mjs?v=20261106.339';
 import {initCircleSynthesizer,synthesizedPower} from './dungeon-circle-synthesize.mjs?v=20261106.339';
 import {hideUiOverlay,showDungeonDialog,closeDungeonDialog,installDungeonDialogCancelTransitions} from './dungeon-ui-transitions.mjs?v=20261106.339';
-import {PLAYER_AVATARS,DEFAULT_PLAYER_AVATAR_ID,normalizePlayerAvatarId,getHd2dConfig} from './dungeon-hd2d-config.mjs?v=20261231.376';
-import {createHd2dAnimator} from './dungeon-hd2d-animator.mjs?v=20261231.376';
-import {createHd2dStageRenderer} from './dungeon-hd2d-renderer.mjs?v=20261231.376';
+import {PLAYER_AVATARS,DEFAULT_PLAYER_AVATAR_ID,normalizePlayerAvatarId,getHd2dConfig} from './dungeon-hd2d-config.mjs?v=20270101.378';
+import {createHd2dAnimator} from './dungeon-hd2d-animator.mjs?v=20270101.378';
+import {createHd2dStageRenderer} from './dungeon-hd2d-renderer.mjs?v=20270101.378';
 let cloudSyncController,drawingEditor,synthesizer,hd2dManifest=null,hd2dAnimator=null,hd2dStage=null;
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let db,profile,circles=[],masters={},slots=[],carry=[],stream=null,repairStream=null,repairCameraEpoch=0,activeAnalysis=null,picker=null,selectedStartLayer=null;
@@ -107,6 +107,7 @@ function onCirclePhotoLoad(event){
 }
 let dungeonView='prepare';
 let busyAction=false,playingEffects=false,savingName=false;
+let aiNoticeAccepted=false,backupSetupDone=false;
 const battleInput=createBattleInputBuffer();
 let loadoutSaveQueue=Promise.resolve(),loadoutSaveRevision=0;
 let photoAnalysisEpoch=0,lastCaptureRegistration=0,cameraReturnScroll=null,pendingCircleAction=null,upgradeRitualEpoch=0,cameraAfterTutorial=false;
@@ -156,13 +157,34 @@ function rememberCircleMetadata(circle){
  const {image,...metadata}=circle;
  profile.magicOverrides={...(profile.magicOverrides||{}),[circle.id]:metadata};
 }
+function openAiNotice(){
+ if(profile.name||profile.awaitingHeir||aiNoticeAccepted)return;
+ if(!$('aiNoticeDialog').open)showDungeonDialog($('aiNoticeDialog'));
+}
+function openInitialSetup(){
+ if(profile.name||profile.awaitingHeir)return;
+ if(!aiNoticeAccepted){openAiNotice();return;}
+ if(backupSetupDone)openNameDialog(true);
+ else openBackupSetup();
+}
+function confirmAiNotice(){
+ aiNoticeAccepted=true;
+ if($('aiNoticeDialog').open)closeDungeonDialog($('aiNoticeDialog'));
+ if(profile.awaitingHeir)openNameDialog(true);
+ else if(!profile.name){
+  if(backupSetupDone)openNameDialog(true);
+  else openBackupSetup();
+ }
+}
 function openBackupSetup(){
  if(profile.name)return;
  $('backupSetupStatus').textContent=$('googleDriveStatus').textContent;
  if(!$('backupSetupDialog').open)showDungeonDialog($('backupSetupDialog'));
 }
 function finishBackupSetup(){
+ backupSetupDone=true;
  if($('backupSetupDialog').open)closeDungeonDialog($('backupSetupDialog'));
+ if($('aiNoticeDialog').open)return;
  if(!profile.name)openNameDialog(true);
 }
 async function refreshRepairStatus(){
@@ -290,14 +312,14 @@ export async function refreshDungeonViewFromBackup(){
  pendingCircleAction=null;
  picker=null;
  await hydrateSavedGame();
- for(const id of ['backupSetupDialog','nameDialog','circleFirstChoiceDialog','magicDetailsDialog','circleActionDialog','loadoutDialog'])if($(id).open)closeDungeonDialog($(id));
+ for(const id of ['aiNoticeDialog','backupSetupDialog','nameDialog','circleFirstChoiceDialog','magicDetailsDialog','circleActionDialog','loadoutDialog'])if($(id).open)closeDungeonDialog($(id));
  render();
  if(profile.run){if(profile.run.stage==='checkpoint')renderCheckpoint();else renderRun();}
  if(returnFlow)renderReturnStep();
  show(returnFlow?'returnShowcase':profile.run?(profile.run.stage==='checkpoint'?'checkpoint':'battle'):'prepare');
  await refreshRepairStatus();
  if(profile.awaitingHeir)openNameDialog(true);
- else if(!profile.name)openBackupSetup();
+ else if(!profile.name)openInitialSetup();
 }
 async function load(){
  $('startupMask').focus();
@@ -351,7 +373,7 @@ async function load(){
  finishStartup();
  if(profile.run?.stage==='checkpoint'&&profile.run.creatorCongratulationsPending)showCreatorCongratulations();
  if(profile.awaitingHeir)openNameDialog(true);
- else if(!profile.name)openBackupSetup();
+ else if(!profile.name)openInitialSetup();
  else if(isFirstCircleChoice())showFirstCircleChoice();
 }
 const dungeonScenes=new Set(['prepare','library','battle','checkpoint','analyzing','result','returnShowcase']);
@@ -2016,7 +2038,8 @@ async function eraseSaveData(){
   note('');
   render();
   show('prepare');
-  openBackupSetup();
+  aiNoticeAccepted=false;backupSetupDone=false;
+  openInitialSetup();
  }catch(e){
   $('deleteDataError').textContent='データの削除に失敗しました：'+e.message;
  }
@@ -2344,6 +2367,8 @@ function wire(){
  });
  $('cancelDeleteData').addEventListener('click',()=>closeDungeonDialog($('deleteDataDialog')));
  $('confirmDeleteData').addEventListener('click',()=>exclusive(eraseSaveData));
+ $('confirmAiNotice').addEventListener('click',confirmAiNotice);
+ $('aiNoticeDialog').addEventListener('cancel',event=>event.preventDefault());
  $('setupWithoutBackup').addEventListener('click',()=>{void (async()=>{
   await cloudSyncController?.disconnect?.();
   finishBackupSetup();

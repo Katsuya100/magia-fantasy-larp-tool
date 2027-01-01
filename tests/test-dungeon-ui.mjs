@@ -22,7 +22,16 @@ try{
  assert.equal($('tab-library').hidden,false);
  assert.equal($('tab-dungeon').hidden,true,'no dungeon tab before an expedition');
  assert.equal($('tab-home').attributes['aria-current'],undefined);
- assert.equal($('backupSetupDialog').open,true,'new adventurer first chooses backup or local save');
+ assert.equal($('aiNoticeDialog').open,true,'new adventurer first sees the generative AI notice');
+ assert.equal($('backupSetupDialog').open,false,'backup setup waits until the AI notice is acknowledged');
+ assert.equal($('nameDialog').open,false,'name entry waits until AI notice and backup setup complete');
+ let cancelPrevented=false;
+ await $('aiNoticeDialog').fire('cancel',{preventDefault(){cancelPrevented=true;}});
+ assert.equal(cancelPrevented,true,'AI notice cannot be dismissed by cancel');
+ assert.equal($('aiNoticeDialog').open,true,'AI notice remains open after prevented cancel');
+ await $('confirmAiNotice').fire('click');
+ assert.equal($('aiNoticeDialog').open,false,'continue closes the AI notice');
+ assert.equal($('backupSetupDialog').open,true,'new adventurer next chooses backup or local save');
  assert.equal($('nameDialog').open,false,'backup setup must happen before name entry');
  await $('setupWithoutBackup').fire('click');
  await wait(()=>$('nameDialog').open,'local-only choice waits for saved disconnect');
@@ -745,6 +754,7 @@ assert.equal(($('battleItems').innerHTML.match(/class="tile-item-effect item-eff
   const stage2=el('battleCeremony');
   stage2.dataset=new Proxy(stage2.dataset,{set(target,key,value){if(key==='event'&&value==='hero-death')deaths.push(value);target[key]=value;return true;}});
   assert.match(el('heroStats').innerHTML,/HP 1\//);
+  assert.equal(el('aiNoticeDialog').open,false,'returning player does not see the AI notice');
   assert.equal(el('nameDialog').open,false,'returning player has no rename prompt');
   // Force the rare early-layer attack for this fatal-hit UI regression.
   // Gameplay keeps its low attack probability; only this fixture is deterministic.

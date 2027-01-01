@@ -238,7 +238,10 @@ assert.match(app,/restoreContinuedBattleScroll\(previousScroll\)/,'continuing de
 assert.match(app,/if\(terminalSwap&&before!==name&&\(before==='battle'/,'other return transitions retain their previous navigation behavior');
 assert.match(app,/shuffledLayerEnemyIds\(masters\.enemies,layer,Math\.random,slot\)/,'game assigns and saves a random order for each new layer');
 assert.match(app,/run\.layerEnemyOrder=\{layer,ids:/,'the order is stored in the active expedition');
-assert.match(app,/finishStartup\(\);\s*if\(profile\.run\?\.stage==='checkpoint'&&profile\.run\.creatorCongratulationsPending\)showCreatorCongratulations\(\);\s*if\(profile\.awaitingHeir\)openNameDialog\(true\);\s*else if\(!profile\.name\)openBackupSetup\(\)/,'successors resume naming immediately; new players see backup setup first');
+assert.match(app,/finishStartup\(\);\s*if\(profile\.run\?\.stage==='checkpoint'&&profile\.run\.creatorCongratulationsPending\)showCreatorCongratulations\(\);\s*if\(profile\.awaitingHeir\)openNameDialog\(true\);\s*else if\(!profile\.name\)openInitialSetup\(\)/,'successors resume naming immediately; new players see AI notice then backup setup');
+assert.match(page,/<dialog id="aiNoticeDialog" class="name-dialog"[^>]*data-dungeon-frame="fixed">/,'AI notice dialog uses the shared fixed frame');
+assert.ok(page.includes('このゲームには生成AIが使われています。苦手な方はブラウザバックを推奨いたします。'),'AI notice dialog displays the exact notice text');
+assert.match(page,/<button type="button" id="confirmAiNotice" class="primary-action">続行<\/button>/,'AI notice dialog displays the continue button');
 assert.match(page,/<dialog id="backupSetupDialog"/,'backup setup dialog exists');
 
 const copyWarning='バックアップがない端末内セーブは予告なく消える可能性があります。';
@@ -275,7 +278,7 @@ assert.match(page,/<div id="driveSyncActivity" class="drive-sync-activity" role=
 assert.match(css,/\.drive-sync-activity\{[^\n]*pointer-events:none\}/,'floating Drive activity display does not block gameplay taps');
 assert.match(css,/\.drive-sync-spinner\[hidden\]\{display:none!important\}/,'spinner never appears between syncs');
 assert.match(css,/@keyframes drive-sync-spin/,'actual CSS spinner animation exists');
-assert.match(app,/if\(!profile\.name\)openBackupSetup\(\)/,'new player setup remains explicit');
+assert.match(app,/if\(!profile\.name\)openInitialSetup\(\)/,'new player setup remains explicit');
 assert.match(page,/<button type="button" id="connectGoogleDrive"[^>]*>GoogleDriveに同期する<\/button>/,'profile sync button is short');
 assert.match(page,/<button type="button" id="disconnectGoogleDrive" class="subtle" hidden>Google Driveの同期を解除<\/button>/,'profile exposes a hidden-until-connected disconnect button');
 assert.match(css,/#disconnectGoogleDrive\[hidden\]\{display:none!important\}|#connectGoogleDrive\[hidden\],#disconnectGoogleDrive\[hidden\]/,'disconnect is not shown when disconnected');

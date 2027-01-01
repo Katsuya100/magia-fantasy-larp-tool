@@ -22,6 +22,8 @@ const wait=async(predicate,message)=>{
 const fresh=fakeDungeonBrowser(),$=id=>fresh.document.getElementById(id);
 try {
   await import('../assets/js/dungeon-app.mjs?integration=ng-name-initial');
+  await wait(()=>$('aiNoticeDialog').open,'AI notice');
+  await $('confirmAiNotice').fire('click');
   await wait(()=>$('backupSetupDialog').open,'backup setup');
   await $('setupWithoutBackup').fire('click');
   await wait(()=>$('nameDialog').open,'name dialog after async Drive opt-out');
@@ -60,6 +62,7 @@ const heir=fakeDungeonBrowser({factory}),get=id=>heir.document.getElementById(id
 try {
   await import('../assets/js/dungeon-app.mjs?integration=ng-name-heir');
   await wait(()=>get('nameDialog').open,'heir dialog');
+  assert.equal(get('aiNoticeDialog').open,false,'heir does not see AI notice');
   get('playerNameInput').value='バカ';
   await get('nameForm').fire('submit');
   assert.match(get('nameError').textContent,/使用できません/);
