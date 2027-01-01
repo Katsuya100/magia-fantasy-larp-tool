@@ -29,6 +29,28 @@ assert.doesNotMatch(htmlSource,/id="circleSynthesizeTitle"/,'synthesize preview 
 assert.match(htmlSource,/id="circleSynthesizeDialog"[^>]*aria-label="魔法陣を自動合成する"/,'synthesize dialog keeps an accessible label');
 assert.match(htmlSource,/id="circleSynthesizeShuffle"[^>]*>再合成<\/button>/,'shuffle button uses 再合成 label');
 assert.match(htmlSource,/id="circleSynthesizePreview"[\s\S]*?<p class="circle-synthesize-note">※自動合成の魔法陣は、手描き・撮影より威力が抑えられます。<\/p>/,'note sits below preview with ※ prefix');
+// Verify first-choice illustration cards and grimoire section split.
+for(const asset of ['circle-choice-synthesize.webp','circle-choice-draw.webp','circle-choice-photo.webp']){
+ const bytes=await readFile(new URL('../assets/images/'+asset,import.meta.url));
+ assert.equal(bytes.subarray(0,4).toString('ascii'),'RIFF','valid WebP RIFF header: '+asset);
+ assert.equal(bytes.subarray(8,12).toString('ascii'),'WEBP','valid WebP signature: '+asset);
+}
+const choiceDialog=htmlSource.slice(htmlSource.indexOf('id="circleFirstChoiceDialog"'),htmlSource.indexOf('id="magicInkDialog"'));
+assert.match(choiceDialog,/id="circleFirstChoiceTitle"[^>]*>魔法陣作成<\/h2>/,'first choice title is 魔法陣作成');
+for(const [id,label,img] of [
+ ['circleFirstChoiceSynthesize','自動合成（かんたん）','circle-choice-synthesize.webp'],
+ ['circleFirstChoiceDraw','描く（定番）','circle-choice-draw.webp'],
+ ['circleFirstChoicePhoto','撮る（やりこみ）','circle-choice-photo.webp']
+]){
+ assert.ok(choiceDialog.includes('id="'+id+'"')&&choiceDialog.includes('<span>'+label+'</span>')&&choiceDialog.includes(img),'first choice card: '+id);
+}
+assert.ok(choiceDialog.indexOf('circleFirstChoiceSynthesize')<choiceDialog.indexOf('circleFirstChoiceDraw')&&
+ choiceDialog.indexOf('circleFirstChoiceDraw')<choiceDialog.indexOf('circleFirstChoicePhoto'),'synthesize first (top), draw & photo below');
+const libraryHtml=htmlSource.split('<section id="library"')[1].split('</section>')[0];
+assert.match(libraryHtml,/<h2>魔導書<\/h2>/,'library heading remains 魔導書');
+assert.doesNotMatch(libraryHtml,/魔法陣一覧/,'library has no separate 魔法陣一覧 heading');
+assert.match(libraryHtml,/id="openCircleCreate"[^>]*>魔法陣を作成する<\/button>/,'library has a single create button');
+assert.doesNotMatch(libraryHtml,/id="openCircleDrawing"|id="openCircleCamera"|id="openCircleSynthesize"/,'old 3 direct buttons removed from library');
 assert.doesNotMatch(synthSource,/paintOrnaments|ornament\s*:/,'no decorations may be drawn outside the outer circle');
 assert.equal(CIRCLE_PATTERNS.length,1);
 assert.equal(new Set(CIRCLE_PATTERNS.map(p=>p.id)).size,1);
@@ -270,15 +292,19 @@ try{
  await appDoc.click({disabled:false,dataset:{circleDetail:synthCircle.id},closest(){return this;}});
  assert.match($('magicDetailsStats').innerHTML,/簡易（自動合成）/);
  await $('closeMagicDetails').fire('click');
- // Check synthesized with magic ink (2 inks on raw 500 -> 300 * 1.2 = 360)
+ // Check synthesized with magic ink: openCircleCreate -> magicInkDialog -> circleFirstChoiceDialog (closable) -> synthesize preview
  const p=await getProfile(db);
  await saveProfile(db,{...p,magicInk:2});
  await appModule.refreshDungeonViewFromBackup();
  await appDoc.click({disabled:false,dataset:{view:'library'},closest(){return this;}});
- await $('openCircleSynthesize').fire('click');
- assert.equal($('magicInkDialog').open,true,'ink dialog appears before synthesize');
+ await $('openCircleCreate').fire('click');
+ assert.equal($('magicInkDialog').open,true,'ink dialog appears first when player has magic ink');
  $('magicInkCount').value='2';
  await $('confirmMagicInk').fire('click');
+ assert.equal($('circleFirstChoiceDialog').open,true,'method choice opens after confirming ink');
+ assert.equal($('circleFirstChoiceDialog').dataset.dungeonFrame,'closable');
+ assert.equal($('closeCircleFirstChoice').hidden,false);
+ await $('circleFirstChoiceSynthesize').fire('click');
  assert.equal($('circleSynthesizeDialog').open,true);
  await $('circleSynthesizeConfirm').fire('click');
  await wait(async()=>(await allCircles(await openStore(env.factory))).length===2,'inked synthesized saved');
@@ -286,8 +312,15 @@ try{
  const inkedSynth=circles.find(c=>c.id!==synthCircle.id);
  assert.equal(inkedSynth.analysis.power,360,'ink applies after 60% synthesized adjustment');
  assert.equal((await getProfile(await openStore(env.factory))).magicInk,0);
+ // Without magic ink, openCircleCreate opens the closable choice dialog directly.
+ await $('openCircleCreate').fire('click');
+ assert.equal($('magicInkDialog').open,false,'ink dialog skipped when stock is 0');
+ assert.equal($('circleFirstChoiceDialog').open,true);
+ await $('closeCircleFirstChoice').fire('click');
+ assert.equal($('circleFirstChoiceDialog').open,false,'close button dismisses choice dialog');
  // Check photo (camera) power on raw 500 -> 500 (no reduction).
- await $('openCircleCamera').fire('click');
+ await $('openCircleCreate').fire('click');
+ await $('circleFirstChoicePhoto').fire('click');
  // Skip tutorial if not yet done
  if($('tutorialOverlay').hidden===false){await $('tutorialSkip').fire('click');await wait(()=>$('circleCameraDialog').open,'camera reopened');}
  await wait(()=>!$('cameraCapture').disabled,'camera ready');
@@ -300,7 +333,8 @@ try{
  assert.match($('magicDetailsStats').innerHTML,/本格（撮影）/);
  await $('closeMagicDetails').fire('click');
  // Check hand-drawn circle power on raw 500 -> 500 (matches camera, no 60% reduction!).
- await $('openCircleDrawing').fire('click');
+ await $('openCircleCreate').fire('click');
+ await $('circleFirstChoiceDraw').fire('click');
  assert.equal($('circleDrawingDialog').open,true);
  const pad=$('circleDrawingPad');
  const ptr=(id,x,y)=>({pointerId:id,clientX:x,clientY:y,pointerType:'touch',preventDefault(){}});

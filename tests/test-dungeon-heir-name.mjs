@@ -30,7 +30,8 @@ try{
  // A pending camera permission request must not block the successor confirmation.
  let resumeCamera;
  navigator.mediaDevices.getUserMedia=()=>new Promise(resolve=>{resumeCamera=resolve;});
- await $('openCircleCamera').fire('click');
+ await $('openCircleCreate').fire('click');
+ await $('circleFirstChoicePhoto').fire('click');
  await wait(()=>Boolean(resumeCamera));
  $('playerNameInput').value='二代目';
  await env.document.click({dataset:{avatarId:'PC_PALADIN_M'},closest(){return this;}});
