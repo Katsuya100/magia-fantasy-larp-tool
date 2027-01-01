@@ -243,6 +243,22 @@ const hEnd=computeCharacterMotion('hero',enemyDeathCue,1090,false,0,HD2D_CONFIG.
 assert.equal(hEnd.opacity,1,'hero defeat pose stays visible without fading out');
 assert.equal(hEnd.shadowAlpha,1,'hero shadow stays visible on defeat');
 
+// When awaitAnimation is active, enemy sprite stays opaque until defeat animation finishes
+const awaitedNormal={kind:'death-normal',startMs:0,duration:1120,awaitAnimation:true,fadeStartMs:null};
+assert.equal(computeCharacterMotion('enemy',awaitedNormal,700,false,0,HD2D_CONFIG.animation.enemyDeathFade).opacity,1,'normal enemy stays opaque while defeat animation plays');
+const latchedNormal={...awaitedNormal,fadeStartMs:640};
+const normalMid=computeCharacterMotion('enemy',latchedNormal,850,false,0,HD2D_CONFIG.animation.enemyDeathFade);
+assert.ok(normalMid.opacity>0&&normalMid.opacity<1,'normal enemy fades smoothly after animation completes');
+assert.equal(normalMid.shadowAlpha,normalMid.opacity,'shadow fades with normal enemy after animation completes');
+assert.equal(computeCharacterMotion('enemy',latchedNormal,1080,false,0,HD2D_CONFIG.animation.enemyDeathFade).opacity,0,'normal enemy finishes fading out before ceremony ends');
+
+const awaitedBoss={kind:'death-boss',bossTier:'boss',startMs:0,duration:2150,awaitAnimation:true,fadeStartMs:null};
+assert.equal(computeCharacterMotion('enemy',awaitedBoss,1000,false,0,HD2D_CONFIG.animation.enemyDeathFade).opacity,1,'boss stays opaque while defeat animation plays');
+const latchedBoss={...awaitedBoss,fadeStartMs:1200};
+const bossMid=computeCharacterMotion('enemy',latchedBoss,1600,false,0,HD2D_CONFIG.animation.enemyDeathFade);
+assert.ok(bossMid.opacity>0&&bossMid.opacity<1,'boss fades smoothly after animation completes');
+assert.equal(computeCharacterMotion('enemy',latchedBoss,2000,false,0,HD2D_CONFIG.animation.enemyDeathFade).opacity,0,'boss reaches full transparency before ceremony ends');
+
 // Fatal enemy attack fast-forwards at 3x directly into defeat with zero idle flicker
 anim.setCharacter('enemy','foe_l001_1');
 anim.resetToIdle('enemy');

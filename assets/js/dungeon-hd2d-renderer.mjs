@@ -236,7 +236,7 @@ function computeSpriteScale(meta,cfg){
  return Math.min(base,maxH/bh,maxW/bw);
 }
 
-export function computeCharacterMotion(side,cue,elapsedMs,reducedMotion,lungePx=96,enemyDeathFade={startRatio:0.56,endRatio:0.96}){
+export function computeCharacterMotion(side,cue,elapsedMs,reducedMotion,lungePx=96,enemyDeathFade={startRatio:0.56,endRatio:0.96,fadeDurationMs:420}){
  let tx=0,ty=0,scaleX=1,scaleY=1,rotDeg=0,brightness=1,grayscale=0,opacity=1,shadowScale=1,shadowAlpha=1;
  if(reducedMotion||!cue)return {tx,ty,scaleX,scaleY,rotDeg,brightness,grayscale,opacity,shadowScale,shadowAlpha};
  const t=Math.max(0,elapsedMs-cue.startMs);
@@ -361,17 +361,33 @@ export function computeCharacterMotion(side,cue,elapsedMs,reducedMotion,lungePx=
    tx+=sineWave(t,130,cue.phase)*jolt*0.85*gain;
    ty+=sineWave(t,130,cue.phase+0.25)*jolt*0.3*gain;
   }
-  if(p<0.14)brightness=lerp(1,2.0,p/0.14);
-  else if(p<0.23)brightness=lerp(2.0,2.45,(p-0.14)/0.09);
-  else if(p<0.38){brightness=lerp(2.45,2.7,(p-0.23)/0.15);scaleX=scaleY=lerp(1,1.05,(p-0.23)/0.15);}
-  else if(p<0.65){
-   const k=(p-0.38)/0.27;
-   opacity=lerp(1,0.55,k);brightness=lerp(2.7,1.8,k);
-  }else if(p<0.92){
-   const k=(p-0.65)/0.27;
-   opacity=lerp(0.55,0,k);brightness=lerp(1.8,0.6,k);
+  if(cue.fadeStartMs!=null){
+   const fadeEndMs=Math.max(cue.fadeStartMs+120,cue.startMs+dur*0.92);
+   const k=clamp((elapsedMs-cue.fadeStartMs)/Math.max(1,fadeEndMs-cue.fadeStartMs),0,1);
+   opacity=1-(k*k*(3-2*k));
+   brightness=lerp(1.8,0.6,k);
+  }else if(cue.awaitAnimation){
+   if(p<0.14)brightness=lerp(1,2.0,p/0.14);
+   else if(p<0.23)brightness=lerp(2.0,2.45,(p-0.14)/0.09);
+   else if(p<0.38){brightness=lerp(2.45,2.7,(p-0.23)/0.15);scaleX=scaleY=lerp(1,1.05,(p-0.23)/0.15);}
+   else brightness=lerp(2.7,1.8,clamp((p-0.38)/0.32,0,1));
+   if(p>0.80){
+    const k=clamp((p-0.80)/0.12,0,1);
+    opacity=1-(k*k*(3-2*k));
+   }
   }else{
-   opacity=0;
+   if(p<0.14)brightness=lerp(1,2.0,p/0.14);
+   else if(p<0.23)brightness=lerp(2.0,2.45,(p-0.14)/0.09);
+   else if(p<0.38){brightness=lerp(2.45,2.7,(p-0.23)/0.15);scaleX=scaleY=lerp(1,1.05,(p-0.23)/0.15);}
+   else if(p<0.65){
+    const k=(p-0.38)/0.27;
+    opacity=lerp(1,0.55,k);brightness=lerp(2.7,1.8,k);
+   }else if(p<0.92){
+    const k=(p-0.65)/0.27;
+    opacity=lerp(0.55,0,k);brightness=lerp(1.8,0.6,k);
+   }else{
+    opacity=0;
+   }
   }
   shadowAlpha=opacity;
  }else if(cue.kind==='death-final'){
@@ -402,7 +418,18 @@ export function computeCharacterMotion(side,cue,elapsedMs,reducedMotion,lungePx=
    const start=clamp(Number(enemyDeathFade?.startRatio??0.56),0,0.95);
    const end=clamp(Number(enemyDeathFade?.endRatio??0.96),start+0.01,1);
    grayscale=lerp(0,0.22,clamp(p/Math.max(0.01,start),0,1));
-   if(p>=end){
+   if(cue.fadeStartMs!=null){
+    const fadeDur=Math.max(120,Number(enemyDeathFade?.fadeDurationMs??420));
+    const fadeEndMs=Math.min(cue.startMs+dur*end,cue.fadeStartMs+fadeDur);
+    const span=Math.max(60,fadeEndMs-cue.fadeStartMs);
+    const k=clamp((elapsedMs-cue.fadeStartMs)/span,0,1);
+    opacity=1-(k*k*(3-2*k));
+   }else if(cue.awaitAnimation){
+    if(p>0.82){
+     const k=clamp((p-0.82)/Math.max(0.02,end-0.82),0,1);
+     opacity=1-(k*k*(3-2*k));
+    }
+   }else if(p>=end){
     opacity=0;
    }else if(p>start){
     const k=(p-start)/(end-start);
@@ -712,7 +739,11 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
    const res=getResource(spriteUrl(snap.characterId,snap.motion),true);
    if(!res.loaded||!res.tex)continue;
    const place=unitPlacement(side,snap.characterId,c);
-   const motion=computeCharacterMotion(side,cues[side],clockMs,reduced,Number(c.animation?.attackLungePx??96),c.animation?.enemyDeathFade);
+   const activeCue=cues[side];
+   if(side==='enemy'&&activeCue&&(activeCue.kind==='death-normal'||activeCue.kind==='death-boss')&&activeCue.awaitAnimation&&activeCue.fadeStartMs==null&&snap.mode==='defeat'&&snap.finished){
+    activeCue.fadeStartMs=clockMs;
+   }
+   const motion=computeCharacterMotion(side,activeCue,clockMs,reduced,Number(c.animation?.attackLungePx??96),c.animation?.enemyDeathFade);
    if(motion.opacity<=0.005)continue;
    drawList.push({side,snap,res,place,motion});
   }
@@ -875,7 +906,11 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
    const res=getResource(spriteUrl(snap.characterId,snap.motion),true);
    if(!res.loaded||!res.img)continue;
    const place=unitPlacement(side,snap.characterId,c);
-   const motion=computeCharacterMotion(side,cues[side],clockMs,reduced,Number(c.animation?.attackLungePx??96),c.animation?.enemyDeathFade);
+   const activeCue=cues[side];
+   if(side==='enemy'&&activeCue&&(activeCue.kind==='death-normal'||activeCue.kind==='death-boss')&&activeCue.awaitAnimation&&activeCue.fadeStartMs==null&&snap.mode==='defeat'&&snap.finished){
+    activeCue.fadeStartMs=clockMs;
+   }
+   const motion=computeCharacterMotion(side,activeCue,clockMs,reduced,Number(c.animation?.attackLungePx??96),c.animation?.enemyDeathFade);
    if(motion.opacity<=0.005)continue;
    const srcW=place.fw,srcH=place.fh;
    ctx2d.save();
@@ -1009,9 +1044,11 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
   triggerDefeat(side,{permadeath=false,bossTier='none',duration=1120}={}){
    const motion=animator.triggerDefeat(side,{permadeath,bossTier,keepIfActive:true});
    if(side==='enemy'){
+    const snap=animator.snapshot('enemy');
+    const alreadyFinished=snap?.mode==='defeat'&&snap?.finished;
     if(enemyId==='boss_l100'||bossTier==='final')setCue('enemy','death-final',{bossTier:'final',duration});
-    else if(bossTier&&bossTier!=='none')setCue('enemy','death-boss',{bossTier,duration});
-    else setCue('enemy','death-normal',{duration});
+    else if(bossTier&&bossTier!=='none')setCue('enemy','death-boss',{bossTier,duration,awaitAnimation:true,fadeStartMs:alreadyFinished?clockMs:null});
+    else setCue('enemy','death-normal',{duration,awaitAnimation:true,fadeStartMs:alreadyFinished?clockMs:null});
    }else{
     setCue('hero','death-normal',{duration});
    }
