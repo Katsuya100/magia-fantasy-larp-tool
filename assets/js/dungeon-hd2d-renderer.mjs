@@ -8,7 +8,7 @@
 // No depth map is used for character fog or bottom-of-screen blur.
 // Provides a Canvas2D fallback when WebGL2 is unavailable, and safe no-op in headless Node tests.
 
-import {getHd2dConfig} from './dungeon-hd2d-config.mjs';
+import {getHd2dConfig,normalizePlayerAvatarId,getPlayerMirrorVariant} from './dungeon-hd2d-config.mjs';
 
 const VERT_QUAD=`#version 300 es
 in vec2 aPos;
@@ -34,8 +34,11 @@ in vec2 vUv;
 uniform sampler2D uTex;
 uniform float uFrameIndex;
 uniform float uFrameCount;
+uniform float uFlipX;
 uniform float uBboxY0;
 uniform float uBboxY1;
+uniform vec3 uTint;
+uniform float uDesaturate;
 uniform vec3 uFogColor;
 uniform float uFogStrength;
 uniform float uFogReach;
@@ -44,13 +47,20 @@ uniform float uGrayscale;
 uniform float uOpacity;
 out vec4 fragColor;
 void main(){
- float u=(uFrameIndex+vUv.x)/max(1.0,uFrameCount);
+ float fx=mix(vUv.x,1.0-vUv.x,uFlipX);
+ float u=(uFrameIndex+fx)/max(1.0,uFrameCount);
  vec4 tex=texture(uTex,vec2(u,vUv.y));
  if(tex.a<0.02)discard;
+ vec3 baseRgb=tex.rgb;
+ if(uDesaturate>0.001){
+  float baseLum=dot(baseRgb,vec3(0.299,0.587,0.114));
+  baseRgb=mix(baseRgb,vec3(baseLum),uDesaturate);
+ }
+ baseRgb*=uTint;
  float localH=max(0.001,uBboxY1-uBboxY0);
  float vv=clamp((vUv.y-uBboxY0)/localH,0.0,1.0);
  float ff=uFogStrength*clamp(1.0-vv/max(0.01,uFogReach),0.0,1.0);
- vec3 rgb=mix(tex.rgb,uFogColor,ff);
+ vec3 rgb=mix(baseRgb,uFogColor,ff);
  float lum=dot(rgb,vec3(0.299,0.587,0.114));
  rgb=mix(rgb,vec3(lum),uGrayscale);
  rgb*=uBrightness;
@@ -63,6 +73,7 @@ in vec2 vUv;
 uniform sampler2D uTex;
 uniform float uFrameIndex;
 uniform float uFrameCount;
+uniform float uFlipX;
 uniform float uFeetV;
 uniform float uAlpha;
 uniform float uBlurPx;
@@ -81,7 +92,8 @@ void main(){
  if(vUv.y>uFeetV||vUv.y<0.0||vUv.x<0.0||vUv.x>1.0)discard;
  float baseU=uFrameIndex/max(1.0,uFrameCount);
  float maxU=(uFrameIndex+1.0)/max(1.0,uFrameCount);
- float u=baseU+vUv.x/max(1.0,uFrameCount);
+ float fx=mix(vUv.x,1.0-vUv.x,uFlipX);
+ float u=baseU+fx/max(1.0,uFrameCount);
  float a=0.0;
  if(uBlurPx<=0.05){
   a=texture(uTex,vec2(u,vUv.y)).a;
@@ -498,16 +510,27 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
  function spriteUrl(charId,motion){
   return 'assets/hd2d/sprites/'+encodeURIComponent(charId)+'/'+encodeURIComponent(motion)+'.webp';
  }
+ function resolveSpriteAsset(side,charId){
+  const mirrorEntry=side==='enemy'?manifest?.enemies?.[charId]:null;
+  const variant=mirrorEntry?.mirrorVariant||(side==='enemy'?getPlayerMirrorVariant(charId):null);
+  if(mirrorEntry?.mirrorPlayer||variant){
+   const assetId=normalizePlayerAvatarId(heroId);
+   return {assetId,meta:manifest?.players?.[assetId]||null,flipX:true,mirrorVariant:variant||'exact'};
+  }
+  const meta=side==='hero'?manifest?.players?.[charId]:manifest?.enemies?.[charId];
+  return {assetId:charId,meta:meta||null,flipX:false,mirrorVariant:null};
+ }
  function isReducedMotion(){
   return typeof window==='undefined'||typeof window.matchMedia!=='function'||window.matchMedia('(prefers-reduced-motion: reduce)').matches;
  }
 
  function evictCacheIfNeeded(){
   if(cache.size<=MAX_CACHE)return;
+  const enemyAssetId=resolveSpriteAsset('enemy',enemyId).assetId;
   const entries=[...cache.entries()].sort((a,b)=>a[1].lastUsed-b[1].lastUsed);
   for(const [url,entry] of entries){
    if(cache.size<=MAX_CACHE-8)break;
-   if(url===bgUrl(activeLayer)||url.includes('/'+heroId+'/')||url.includes('/'+enemyId+'/'))continue;
+   if(url===bgUrl(activeLayer)||url.includes('/'+heroId+'/')||url.includes('/'+enemyAssetId+'/'))continue;
    if(gl&&entry.tex)gl.deleteTexture(entry.tex);
    cache.delete(url);
   }
@@ -571,7 +594,8 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
 
  function resolvePendingEnemyEntrance(){
   if(!cues.enemy?.pendingTexture)return;
-  const res=getResource(spriteUrl(enemyId,'idle'),true);
+  const assetId=resolveSpriteAsset('enemy',enemyId).assetId;
+  const res=getResource(spriteUrl(assetId,'idle'),true);
   if(!res.loaded||(mode==='webgl2'&&!res.tex))return;
   cues.enemy.pendingTexture=false;
   cues.enemy.startMs=clockMs;
@@ -582,15 +606,17 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
 
  function preloadCharacter(side,charId){
   if(!manifest||!charId||mode==='none'||typeof Image!=='function')return;
-  const meta=side==='hero'?manifest.players?.[charId]:manifest.enemies?.[charId];
+  const resolved=resolveSpriteAsset(side,charId);
+  const meta=resolved.meta;
   if(!meta?.motions)return;
-  for(const motion of Object.keys(meta.motions))getResource(spriteUrl(charId,motion),true);
+  for(const motion of Object.keys(meta.motions))getResource(spriteUrl(resolved.assetId,motion),true);
  }
 
  function preloadEnemy(charId,{idleOnly=false}={}){
   if(!manifest||!charId||mode==='none'||typeof Image!=='function')return;
+  const resolved=resolveSpriteAsset('enemy',charId);
   if(idleOnly){
-   getResource(spriteUrl(charId,'idle'),true);
+   getResource(spriteUrl(resolved.assetId,'idle'),true);
    return;
   }
   preloadCharacter('enemy',charId);
@@ -677,20 +703,26 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
  }
 
  function unitPlacement(side,charId,c){
-  const meta=side==='hero'?manifest?.players?.[charId]:manifest?.enemies?.[charId];
+  const resolved=resolveSpriteAsset(side,charId);
+  const meta=resolved.meta;
   const anchor=side==='hero'?c.heroPos:c.enemyPos;
   const fw=meta?.fw||(side==='hero'?240:200);
   const fh=meta?.fh||(side==='hero'?210:200);
-  const bbox=meta?.bbox||[0,0,fw-1,fh-1];
+  const rawBbox=meta?.bbox||[0,0,fw-1,fh-1];
+  const origCx=(rawBbox[0]+rawBbox[2])/2;
+  const bbox=resolved.flipX
+   ?[fw-1-rawBbox[2],rawBbox[1],fw-1-rawBbox[0],rawBbox[3]]
+   :rawBbox;
   const scale=computeSpriteScale(meta,c);
   const cx=(bbox[0]+bbox[2])/2;
   const feetLocal=bbox[3];
   const left=anchor.x-cx*scale;
   const top=anchor.feetY-feetLocal*scale;
   return {
-   meta,fw,fh,bbox,scale,cx,feetLocal,
+   meta,fw,fh,bbox,scale,cx,origCx,feetLocal,
    anchorX:anchor.x,anchorY:anchor.feetY,
-   left,top,drawW:fw*scale,drawH:fh*scale
+   left,top,drawW:fw*scale,drawH:fh*scale,
+   assetId:resolved.assetId,flipX:resolved.flipX,mirrorVariant:resolved.mirrorVariant
   };
  }
 
@@ -736,9 +768,9 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
    const snap=animator.snapshot(side);
    if(!snap?.characterId)continue;
    if(side==='enemy'&&(enemyDefeated||!snap.visible))continue;
-   const res=getResource(spriteUrl(snap.characterId,snap.motion),true);
-   if(!res.loaded||!res.tex)continue;
    const place=unitPlacement(side,snap.characterId,c);
+   const res=getResource(spriteUrl(place.assetId,snap.motion),true);
+   if(!res.loaded||!res.tex)continue;
    const activeCue=cues[side];
    if(side==='enemy'&&activeCue&&(activeCue.kind==='death-normal'||activeCue.kind==='death-boss')&&activeCue.awaitAnimation&&activeCue.fadeStartMs==null&&snap.mode==='defeat'&&snap.finished){
     activeCue.fadeStartMs=clockMs;
@@ -794,6 +826,7 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
     gl.uniform1i(gl.getUniformLocation(programs.shadow,'uIsRound'),0);
     gl.uniform1f(gl.getUniformLocation(programs.shadow,'uFrameIndex'),snap.frameIndex);
     gl.uniform1f(gl.getUniformLocation(programs.shadow,'uFrameCount'),snap.frameCount);
+    gl.uniform1f(gl.getUniformLocation(programs.shadow,'uFlipX'),place.flipX?1.0:0.0);
     gl.uniform1f(gl.getUniformLocation(programs.shadow,'uFeetV'),place.feetLocal/place.fh);
     gl.uniform1f(gl.getUniformLocation(programs.shadow,'uAlpha'),sAlpha);
     gl.uniform1f(gl.getUniformLocation(programs.shadow,'uBlurPx'),shCfg.direction==='front'?0:((shCfg.blur??2)/Math.max(1,place.scale)*0.5));
@@ -824,6 +857,15 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
    gl.bindTexture(gl.TEXTURE_2D,res.tex);
    gl.uniform1f(gl.getUniformLocation(programs.sprite,'uFrameIndex'),snap.frameIndex);
    gl.uniform1f(gl.getUniformLocation(programs.sprite,'uFrameCount'),snap.frameCount);
+   gl.uniform1f(gl.getUniformLocation(programs.sprite,'uFlipX'),place.flipX?1.0:0.0);
+   if(place.mirrorVariant==='dark'){
+    const tint=c.mirrorDark?.tint||[0.38,0.34,0.44];
+    gl.uniform3f(gl.getUniformLocation(programs.sprite,'uTint'),tint[0],tint[1],tint[2]);
+    gl.uniform1f(gl.getUniformLocation(programs.sprite,'uDesaturate'),c.mirrorDark?.desaturate??0.45);
+   }else{
+    gl.uniform3f(gl.getUniformLocation(programs.sprite,'uTint'),1.0,1.0,1.0);
+    gl.uniform1f(gl.getUniformLocation(programs.sprite,'uDesaturate'),0.0);
+   }
    gl.uniform1f(gl.getUniformLocation(programs.sprite,'uBboxY0'),place.bbox[1]/place.fh);
    gl.uniform1f(gl.getUniformLocation(programs.sprite,'uBboxY1'),place.bbox[3]/place.fh);
    gl.uniform1f(gl.getUniformLocation(programs.sprite,'uBrightness'),motion.brightness);
@@ -903,9 +945,9 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
   for(const side of ['hero','enemy']){
    const snap=animator.snapshot(side);
    if(!snap?.characterId||(side==='enemy'&&(enemyDefeated||!snap.visible)))continue;
-   const res=getResource(spriteUrl(snap.characterId,snap.motion),true);
-   if(!res.loaded||!res.img)continue;
    const place=unitPlacement(side,snap.characterId,c);
+   const res=getResource(spriteUrl(place.assetId,snap.motion),true);
+   if(!res.loaded||!res.img)continue;
    const activeCue=cues[side];
    if(side==='enemy'&&activeCue&&(activeCue.kind==='death-normal'||activeCue.kind==='death-boss')&&activeCue.awaitAnimation&&activeCue.fadeStartMs==null&&snap.mode==='defeat'&&snap.finished){
     activeCue.fadeStartMs=clockMs;
@@ -915,10 +957,16 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
    const srcW=place.fw,srcH=place.fh;
    ctx2d.save();
    ctx2d.globalAlpha=motion.opacity;
+   if(place.mirrorVariant==='dark')ctx2d.filter='brightness(0.42) saturate(0.55)';
    ctx2d.translate((place.anchorX+motion.tx)*sx,(place.anchorY+motion.ty)*sy);
    if(motion.rotDeg)ctx2d.rotate(motion.rotDeg*Math.PI/180);
-   ctx2d.scale(motion.scaleX,motion.scaleY);
-   ctx2d.drawImage(res.img,snap.frameIndex*srcW,0,srcW,srcH,(place.left-place.anchorX)*sx,(place.top-place.anchorY)*sy,place.drawW*sx,place.drawH*sy);
+   if(place.flipX){
+    ctx2d.scale(-motion.scaleX,motion.scaleY);
+    ctx2d.drawImage(res.img,snap.frameIndex*srcW,0,srcW,srcH,-(place.origCx*place.scale)*sx,(place.top-place.anchorY)*sy,place.drawW*sx,place.drawH*sy);
+   }else{
+    ctx2d.scale(motion.scaleX,motion.scaleY);
+    ctx2d.drawImage(res.img,snap.frameIndex*srcW,0,srcW,srcH,(place.left-place.anchorX)*sx,(place.top-place.anchorY)*sy,place.drawW*sx,place.drawH*sy);
+   }
    ctx2d.restore();
   }
  }
@@ -968,7 +1016,7 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
    if(active)renderOnce();
   },
   setHero(charId){
-   heroId=charId||'PC_WIZARD_M';
+   heroId=normalizePlayerAvatarId(charId);
    animator.setCharacter('hero',heroId);
    preloadCharacter('hero',heroId);
    if(active)renderOnce();
@@ -1018,7 +1066,8 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
    enemyDefeated=false;
    animator.resetToIdle('enemy');
    const c=cfg();
-   const res=getResource(spriteUrl(enemyId,'idle'),true);
+   const assetId=resolveSpriteAsset('enemy',enemyId).assetId;
+   const res=getResource(spriteUrl(assetId,'idle'),true);
    const pending=!res.loaded||(mode==='webgl2'&&!res.tex);
    const place=unitPlacement('enemy',enemyId,c);
    const spriteW=(place.bbox[2]-place.bbox[0]+1)*place.scale;
@@ -1034,7 +1083,8 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
    if(active)renderOnce();
   },
   waitForEnemyReady(timeoutMs=700){
-   return waitForResource(spriteUrl(enemyId,'idle'),timeoutMs);
+   const assetId=resolveSpriteAsset('enemy',enemyId).assetId;
+   return waitForResource(spriteUrl(assetId,'idle'),timeoutMs);
   },
   prepareFatalDefeat(side,{permadeath=false,bossTier='none',drainSpeed=null}={}){
    const motion=animator.queueDefeat?.(side,{permadeath,bossTier,drainSpeed})??null;

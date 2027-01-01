@@ -4,6 +4,15 @@
 
 export const DEFAULT_PLAYER_AVATAR_ID='PC_WIZARD_M';
 
+export const PLAYER_MIRROR_ENEMIES=Object.freeze({
+ foe_l055_1:'dark',
+ foe_l097_2:'exact'
+});
+
+export function getPlayerMirrorVariant(enemyId){
+ return typeof enemyId==='string'&&Object.hasOwn(PLAYER_MIRROR_ENEMIES,enemyId)?PLAYER_MIRROR_ENEMIES[enemyId]:null;
+}
+
 export const PLAYER_AVATARS=Object.freeze([
  Object.freeze({id:'PC_WIZARD_M',classKey:'wizard',gender:'m',label:'ウィザード（男）'}),
  Object.freeze({id:'PC_WIZARD_F',classKey:'wizard',gender:'f',label:'ウィザード（女）'}),
@@ -59,6 +68,11 @@ export function createDefaultHd2dConfig(){
   charFog:{
    strength:0.24,
    reach:0.92
+  },
+  // Visual darkening for ドッペルゲンガー (foe_l055_1); 幻影ドッペルゲンガー (foe_l097_2) stays identical.
+  mirrorDark:{
+   tint:[0.38,0.34,0.44],
+   desaturate:0.45
   },
   // Screen-space bottom-of-screen blur (NO depth map).
   bottomBlur:{
