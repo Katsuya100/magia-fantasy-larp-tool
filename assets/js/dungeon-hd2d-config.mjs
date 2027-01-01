@@ -75,7 +75,7 @@ export function createDefaultHd2dConfig(){
    // Horizontal forward lunge in 1672x941 stage px during attack (0 = in-place only, e.g. 96 restores slide).
    attackLungePx:0,
    // Normal enemy death fade window (fraction of the 1120ms death ceremony).
-   enemyDeathFade:{startRatio:0.56,endRatio:0.96},
+   enemyDeathFade:{startRatio:0.56,endRatio:0.96,fadeDurationMs:420},
    // Speed multiplier to fast-forward a fatally defeated enemy's attack before switching directly into defeat.
    fatalAttackSpeed:3.0,
    // Smooth attack chaining when a follow-up triggers mid-attack (e.g., buffered input at 308ms):
