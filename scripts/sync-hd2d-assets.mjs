@@ -202,6 +202,11 @@ async function fileOk(p) {
   try { return (await stat(p)).size > 100; } catch { return false; }
 }
 
+const MIRROR_PLAYER_ENEMIES = Object.freeze({
+  foe_l055_1: 'dark',
+  foe_l097_2: 'exact',
+});
+
 async function main() {
   const args = parseArgs(process.argv);
   if (!args.ids || !args.delivery || !args['enemy-csv']) {
@@ -266,6 +271,13 @@ async function main() {
       const i = spIdx++;
       if (i >= totalSp) return;
       const item = expectedSprites[i];
+      if (item.kind === 'enemy' && Object.hasOwn(MIRROR_PLAYER_ENEMIES, item.charId)) {
+        manifest.enemies[item.charId] = {
+          mirrorPlayer: true,
+          mirrorVariant: MIRROR_PLAYER_ENEMIES[item.charId],
+        };
+        spDone++; spSkipped++; continue;
+      }
       const info = idMap.sheets[item.sheetName];
       if (!info?.id) throw new Error('Missing sprite sheet Drive ID: ' + item.sheetName);
       const charDir = resolve(SP_OUT, item.charId);
@@ -306,8 +318,12 @@ async function main() {
 
   // Normalize attacks lists deterministically
   const attackOrder = ['attack', 'attack2', 'attack3'];
+  for (const [enemyId, variant] of Object.entries(MIRROR_PLAYER_ENEMIES)) {
+    manifest.enemies[enemyId] = { mirrorPlayer: true, mirrorVariant: variant };
+  }
   for (const bucket of [manifest.players, manifest.enemies]) {
     for (const entry of Object.values(bucket)) {
+      if (entry.mirrorPlayer) continue;
       entry.attacks = attackOrder.filter(name => Boolean(entry.motions?.[name]));
     }
   }

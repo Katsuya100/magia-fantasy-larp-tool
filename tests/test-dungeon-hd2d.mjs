@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {readFile,stat} from 'node:fs/promises';
-import {PLAYER_AVATARS,DEFAULT_PLAYER_AVATAR_ID,normalizePlayerAvatarId,createDefaultHd2dConfig,HD2D_CONFIG} from '../assets/js/dungeon-hd2d-config.mjs';
+import {PLAYER_AVATARS,DEFAULT_PLAYER_AVATAR_ID,normalizePlayerAvatarId,createDefaultHd2dConfig,HD2D_CONFIG,PLAYER_MIRROR_ENEMIES,getPlayerMirrorVariant} from '../assets/js/dungeon-hd2d-config.mjs';
 import {createHd2dAnimator,computeFrameDurations,chooseNextAttack} from '../assets/js/dungeon-hd2d-animator.mjs';
 import {createHd2dStageRenderer,computeCharacterMotion} from '../assets/js/dungeon-hd2d-renderer.mjs';
 import * as G from '../assets/js/dungeon-core.mjs';
@@ -204,6 +204,12 @@ assert.equal(Object.keys(manifest.enemies||{}).length,500,'all 500 enemies prese
 for(const row of enemiesCsv){
  const entry=manifest.enemies[row.id];
  assert.ok(entry,'enemy manifest entry matches CSV: '+row.id);
+ if(entry.mirrorPlayer){
+  assert.equal(entry.mirrorVariant,getPlayerMirrorVariant(row.id),'mirror variant matches config: '+row.id);
+  const oldDir=new URL(`../assets/hd2d/sprites/${row.id}`,import.meta.url);
+  await assert.rejects(()=>stat(oldDir),'old doppelganger sprite dir removed: '+row.id);
+  continue;
+ }
  assert.ok(entry.motions?.idle&&entry.motions?.attack,'enemy has idle and attack: '+row.id);
  if(row.id==='boss_l100'){
   for(const m of ['defeat_suffer','defeat_suffer_loop','defeat_curl','defeat_spread']){
@@ -217,6 +223,28 @@ for(const row of enemiesCsv){
   assert.ok((await stat(p)).size>100,'enemy sprite exists: '+row.id+'/'+m);
  }
 }
+assert.deepEqual(PLAYER_MIRROR_ENEMIES,{foe_l055_1:'dark',foe_l097_2:'exact'},'both doppelganger enemies mirror the player avatar');
+
+// Verify doppelganger enemies dynamically mirror the currently selected player avatar
+const mirrorAnim=createHd2dAnimator(manifest);
+const mirrorStage=createHd2dStageRenderer({canvas:{getContext:()=>null,width:0,height:0},manifest,animator:mirrorAnim});
+mirrorStage.setHero('PC_PALADIN_M');
+const paladinBounds=mirrorStage.getUnitScreenBounds('hero');
+mirrorStage.setEnemy('foe_l055_1');
+const doppelBounds=mirrorStage.getUnitScreenBounds('enemy');
+assert.ok(Math.abs(doppelBounds.topPct-paladinBounds.topPct)<0.01,'dark doppelganger topPct matches PC_PALADIN_M');
+assert.ok(Math.abs(doppelBounds.bottomPct-paladinBounds.bottomPct)<0.01,'dark doppelganger bottomPct matches PC_PALADIN_M');
+assert.ok(doppelBounds.centerXPct>65,'dark doppelganger stands on enemy side');
+const dm1=mirrorAnim.triggerAttack('enemy',()=>0);
+const dm2=mirrorAnim.triggerAttack('enemy',()=>0);
+assert.notEqual(dm2,dm1,'doppelganger rotates player attack variants without consecutive repeat');
+assert.equal(mirrorAnim.triggerDefeat('enemy',{bossTier:'none'}),'defeat_permadeath','doppelganger plays player defeat_permadeath motion');
+mirrorStage.setEnemy('foe_l097_2');
+mirrorStage.setHero('PC_WIZARD_M');
+const wizardBounds=mirrorStage.getUnitScreenBounds('hero');
+const phantomBounds=mirrorStage.getUnitScreenBounds('enemy');
+assert.ok(Math.abs(phantomBounds.topPct-wizardBounds.topPct)<0.01,'phantom doppelganger dynamically tracks hero avatar change to PC_WIZARD_M');
+assert.ok(Math.abs(phantomBounds.bottomPct-wizardBounds.bottomPct)<0.01,'phantom doppelganger bottomPct matches PC_WIZARD_M');
 // Verify pixel-level head heights drive status badge placement across all sizes
 const boundsStage=createHd2dStageRenderer({canvas:{getContext:()=>null,width:0,height:0},manifest,animator:createHd2dAnimator(manifest)});
 boundsStage.setHero('PC_WIZARD_M');

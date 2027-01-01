@@ -6,7 +6,7 @@
 // - player permadeath: defeat_permadeath (casual: defeat_kneel)
 // - boss_l100 defeat: 4-stage timeline synced to the 5.7s finale ceremony
 
-import {getHd2dConfig} from './dungeon-hd2d-config.mjs';
+import {getHd2dConfig,DEFAULT_PLAYER_AVATAR_ID,normalizePlayerAvatarId,getPlayerMirrorVariant} from './dungeon-hd2d-config.mjs';
 
 function positiveOr(value,fallback){
  const n=Number(value);
@@ -54,8 +54,15 @@ export function chooseNextAttack(attacks,previousAttack=null,rng=Math.random){
  return candidates[index];
 }
 
-function getCharacterMeta(manifest,side,characterId){
+function isMirrorEnemy(manifest,side,characterId){
+ return side==='enemy'&&Boolean(characterId&&(manifest?.enemies?.[characterId]?.mirrorPlayer||getPlayerMirrorVariant(characterId)));
+}
+
+function getCharacterMeta(manifest,side,characterId,heroAvatarId=DEFAULT_PLAYER_AVATAR_ID){
  if(!manifest||!characterId)return null;
+ if(isMirrorEnemy(manifest,side,characterId)){
+  return manifest.players?.[normalizePlayerAvatarId(heroAvatarId)]||null;
+ }
  return (side==='hero'?manifest.players?.[characterId]:manifest.enemies?.[characterId])||null;
 }
 
@@ -117,12 +124,13 @@ function buildCompressedHeadDurations(baseDurations,absorbMs,headFraction=1/3,mi
 
 export function createHd2dAnimator(manifest=null,configOverride=null){
  let activeManifest=manifest;
+ let heroAvatarId=DEFAULT_PLAYER_AVATAR_ID;
  const sides={hero:makeSideState(),enemy:makeSideState()};
  const cfg=()=>configOverride||getHd2dConfig();
  const animCfg=()=>cfg()?.animation||{};
 
  function resolveMotionMeta(side,characterId,motion){
-  const meta=getCharacterMeta(activeManifest,side,characterId);
+  const meta=getCharacterMeta(activeManifest,side,characterId,heroAvatarId);
   return meta?.motions?.[motion]||meta?.motions?.idle||{f:1,d:120};
  }
 
@@ -300,6 +308,12 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
  function setCharacter(side,characterId){
   const state=sides[side];
   if(!state)return;
+  if(side==='hero'){
+   heroAvatarId=normalizePlayerAvatarId(characterId);
+   if(isMirrorEnemy(activeManifest,'enemy',sides.enemy.characterId)){
+    syncDerived('enemy',false);
+   }
+  }
   if(state.characterId===characterId)return;
   state.characterId=characterId||null;
   state.lastAttack=null;
@@ -328,7 +342,7 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
   const state=sides[side];
   if(!state||!state.characterId)return null;
   if(state.mode==='defeat'||state.mode==='boss100-defeat'||state.queuedDefeat)return null;
-  const meta=getCharacterMeta(activeManifest,side,state.characterId);
+  const meta=getCharacterMeta(activeManifest,side,state.characterId,heroAvatarId);
   const available=Array.isArray(meta?.attacks)&&meta.attacks.length?meta.attacks:['attack'];
   const chosen=chooseNextAttack(available,state.lastAttack,rng);
   state.lastAttack=chosen;
@@ -385,6 +399,12 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
    state.mode='boss100-defeat';
    state.motion=animCfg().boss100DefeatStages?.[0]?.motion||'defeat_suffer';
    state.motionConfigKey='boss100';
+   return state.motion;
+  }
+  if(isMirrorEnemy(activeManifest,side,state.characterId)){
+   state.mode='defeat';
+   state.motion='defeat_permadeath';
+   state.motionConfigKey=bossTier&&bossTier!=='none'?'defeatBoss':'defeat';
    return state.motion;
   }
   state.mode='defeat';
