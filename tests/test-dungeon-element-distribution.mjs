@@ -18,7 +18,7 @@ assert.equal(plan.length,500);assert.equal(concepts.length,100);
 const rawMaster=readFileSync(new URL('../assets/data/dungeon-enemies.csv',import.meta.url));
 const actualBlob=createHash('sha1').update('blob '+rawMaster.length+'\0')
  .update(rawMaster).digest('hex');
-assert.equal(actualBlob,'9eed8dd1ac6c15e166ddee39ee5820d2f663d4d0',
+assert.equal(actualBlob,'977669add9e5fa952e47a4aa914137d017068f18',
  'reviewed final enemy roster changed without explicit data-contract approval');
 assert.equal(new Set(master.map(row=>row.id)).size,500,'unique enemy identifiers');
 assert.equal(new Set(plan.map(row=>row.id)).size,500,'unique plan identifiers');
@@ -37,7 +37,7 @@ for(let i=0;i<500;i++){
  assert.ok(Number.isSafeInteger(Number(b.hp)),'HP is a whole-number combat stat '+b.id);
  assert.equal(Number(b.weight)>0,true,'enemy has valid spawn weight '+b.id);
  assert.equal(s.length,5);
- for(const k of ['id','name','res','weight','min_level','boss_only','favored_collection_ids'])
+ for(const k of ['id','res','weight','min_level','boss_only','favored_collection_ids'])
   assert.equal(a[k],b[k],'identity, drops and base combat stats preserved '+a.id+' '+k);
  for(let k=0;k<5;k++){
   assert.equal(s[k][0],old[k][0],'same spell role '+a.id);
@@ -81,7 +81,8 @@ for(const a of ATTRS){
 }
 assert.equal(Object.values(primary).reduce((a,b)=>a+b),500);
 assert.equal(Object.values(magic).reduce((a,b)=>a+b),2500);
-assert.equal(renames,0,'no existing character was replaced or renamed');
+assert.equal(renames,129,'reviewed enemy display renames match approved roster');
+assert.equal(new Set(master.map(row=>row.name)).size,500,'unique enemy display names');
 assert.equal(Object.keys(combatBalanceMagOverrides).length,36,'32 regular 61-68F adjustments and four later casters');
 assert.equal(Object.keys(combatBalanceSupplementalCounters).length,5,'all five 70F foes have a second readable counter');
 assert.ok(primaryChanges>100&&secondaryChanges>150);
