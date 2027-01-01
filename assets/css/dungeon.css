@@ -3014,6 +3014,19 @@ button.creator-congratulations-close{
 #library .circle-register-actions button{min-width:0;margin:0;padding:14px 8px;font-size:clamp(13px,3.1vw,17px);border-radius:8px;letter-spacing:.01em}
 #library .drawing-open-button{color:#fff0db;background:linear-gradient(145deg,#7c566d,#432d54);border-color:#d2a5d9;box-shadow:inset 0 1px #fff5,0 5px 18px #b78dd034}
 #library .camera-open-button{color:#281a20;background:linear-gradient(145deg,#fff0bf,#c99353);border:1px solid #ffe1a3;box-shadow:inset 0 1px #fff8,0 0 0 1px #f4cb7755,0 7px 26px #e4af604f}
+#library .synthesize-open-button{grid-column:1 / -1;color:#edf5ff;background:linear-gradient(145deg,#31526e,#1d2e49);border:1px solid #8ebce0;box-shadow:inset 0 1px #fff4,0 5px 18px #66a6db2e}
+.circle-synthesize-shell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom))}
+.circle-synthesize-note{margin:0;color:var(--soft);font-size:12px;line-height:1.5;text-align:center}
+.circle-synthesize-display{display:flex;align-items:center;justify-content:center;flex:1 1 auto;min-height:0;width:100%}
+.circle-synthesize-preview-art{width:min(100%,calc(100dvh - 200px),460px);aspect-ratio:1;border-radius:10px;overflow:hidden;box-shadow:0 10px 32px #000b,0 0 0 1px #ddba7b66}
+.circle-synthesize-preview-art canvas{display:block;width:100%;height:100%}
+.circle-synthesize-controls{width:min(100%,460px)}
+.circle-synthesize-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+#circleSynthesizeClose{grid-column:1}
+#circleSynthesizeShuffle{grid-column:2}
+#circleSynthesizeConfirm{grid-column:3}
+.circle-synthesize-dialog .drawing-secondary{background:#23213a;color:#e8ddfc;border:1px solid #8c779e}
+.circle-synthesize-dialog .drawing-confirm{background:linear-gradient(145deg,#f5da9e,#bf8d50);color:#191221;border:1px solid #e6bc79}
 .circle-camera-dialog .circle-drawing-shell{padding:12px;gap:9px}
 .circle-camera-dialog .capture-pane{display:flex;flex:1;min-height:0;flex-direction:column;justify-content:center;margin:0;padding:0;border:0;background:transparent}
 .circle-camera-dialog .camera-viewfinder-group{display:flex;flex-direction:column;gap:5px;width:min(100%,calc(94dvh - 200px),570px);margin:auto}

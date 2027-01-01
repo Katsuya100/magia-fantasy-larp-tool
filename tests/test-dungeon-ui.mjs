@@ -234,8 +234,8 @@ try{
  assert.match(page,/id="circleDrawingPowerTips"[^>]*>強い魔法のコツ<\/button>/);
  assert.match(page,/id="circleCameraPowerTips"[^>]*>強い魔法のコツ<\/button>/);
  const tipsMarkup=page.split('id="circlePowerTipsDialog"')[1].split('</dialog>')[0];
- assert.match(tipsMarkup,/紙に描いた魔法陣を<strong>カメラで撮る<\/strong>/,'strength page recommends camera capture');
- assert.match(tipsMarkup,/画面で描くより<strong>強い魔法<\/strong>/);
+ assert.match(tipsMarkup,/<strong>魔法陣を描く・カメラで撮る<\/strong>/,'strength page recommends drawing or camera capture');
+ assert.match(tipsMarkup,/自動合成より<strong>強い魔法<\/strong>/);
  for(const expected of ['トゲトゲ','⚔️攻撃','カクカク','🛡️防御','マルマル','✚回復','閉じていない線','🕸️弱体']){
   assert.ok(tipsMarkup.includes(expected),'role tip: '+expected);
  }

@@ -19,7 +19,7 @@ export function fakeDungeonBrowser(config={}){
    closest(){return element;},
    focus(){},
    play:async()=>{},
-   getContext:kind=>kind==='webgl2'?null:({drawImage(...args){element.drawImageArgs=args;},save(){},restore(){},setLineDash(){},fill(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillRect(){},strokeRect(){},arc(){},closePath(){},fillText(){},createLinearGradient(){return {addColorStop(){}};},createRadialGradient(){return {addColorStop(){}};}}),
+   getContext:kind=>kind==='webgl2'?null:({drawImage(...args){element.drawImageArgs=args;},save(){},restore(){},translate(){},rotate(){},setLineDash(){},fill(){},clearRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillRect(){},strokeRect(){},arc(){},closePath(){},fillText(){},measureText:text=>({width:String(text??'').length*12}),createLinearGradient(){return {addColorStop(){}};},createRadialGradient(){return {addColorStop(){}};}}),
     getBoundingClientRect:()=>({left:0,top:0,width:320,height:320}),setPointerCapture(){},releasePointerCapture(){},
    toBlob:callback=>callback(new Blob([Uint8Array.from([137,80,78,71,13,10,26,10,0,0,0,0])],{type:'image/png'})),
    toDataURL:()=>'data:image/png;base64,ZmFrZQ=='
@@ -28,7 +28,11 @@ export function fakeDungeonBrowser(config={}){
  };
  const document={
   getElementById(id){if(!dom.has(id))dom.set(id,make(id));return dom.get(id);},
-  createElement(tag){if(tag!=='a')throw Error('Unsupported fake element '+tag);return {href:'',download:'',click(){downloads.push({href:this.href,download:this.download});}};},
+  createElement(tag){
+   if(tag==='canvas')return make('created-canvas');
+   if(tag!=='a')throw Error('Unsupported fake element '+tag);
+   return {href:'',download:'',click(){downloads.push({href:this.href,download:this.download});}};
+  },
   addEventListener(name,fn){listeners.set(name,fn);},
   click(button){return listeners.get('click')?.({target:button});},
   emit(name,target){return listeners.get(name)?.({target});}
