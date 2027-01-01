@@ -77,21 +77,20 @@ function quadraticPts(p0,p1,p2,steps=10){
  return out;
 }
 function shieldStroke(){
- const topL=[-0.56,-0.74],topC=[0,-0.92],topR=[0.56,-0.74];
- const midR=[0.50,-0.02],bot=[0,0.88],midL=[-0.50,-0.02];
+ const topL=[-0.47,-0.73],topC=[0,-0.90],topR=[0.47,-0.73];
+ const midR=[0.42,-0.11],bot=[0,0.75],midL=[-0.42,-0.11];
  return [
   topL,
   ...quadraticPts(topL,topC,topR,8),
   midR,
-  ...quadraticPts(midR,[0.42,0.56],bot,8),
-  ...quadraticPts(bot,[-0.42,0.56],midL,8),
+  ...quadraticPts(midR,[0.34,0.45],bot,8),
+  ...quadraticPts(bot,[-0.34,0.45],midL,8),
   topL.slice()
  ];
 }
 
-// Six outer/inner circle styling patterns.
-// Outer rims stay near 0.43 (86% diameter) with inner/outer ratios in 0.71..0.75
-// so detectClosedPathsJs tracks them reliably without competing outer rings.
+// Single clean double-ring pattern (no decorations outside the outer circle).
+// Outer rim stays at 0.43 (86% diameter) with inner/outer ratio 0.726 for reliable detection.
 export const CIRCLE_PATTERNS=Object.freeze([
  Object.freeze({
   id:'classic',
@@ -107,93 +106,7 @@ export const CIRCLE_PATTERNS=Object.freeze([
   wobbleFreqB:41,
   startAngleDeg:-90,
   fontScale:0.56,
-  ornament:'none',
   sigilWidth:0.0115
- }),
- Object.freeze({
-  id:'bold-seal',
-  label:'重厚印章',
-  outerRadius:0.428,
-  innerRadius:0.308,
-  outerWidth:0.0082,
-  innerWidth:0.0108,
-  inkColor:'#1d1714',
-  accentColor:'#3d2f24',
-  wobbleAmp:0.00038,
-  wobbleFreqA:13,
-  wobbleFreqB:29,
-  startAngleDeg:-110,
-  fontScale:0.55,
-  ornament:'corner-marks',
-  sigilWidth:0.0128
- }),
- Object.freeze({
-  id:'iron-gall',
-  label:'鉄胆古筆',
-  outerRadius:0.432,
-  innerRadius:0.316,
-  outerWidth:0.0060,
-  innerWidth:0.0088,
-  inkColor:'#2d2016',
-  accentColor:'#59412b',
-  wobbleAmp:0.00068,
-  wobbleFreqA:19,
-  wobbleFreqB:47,
-  startAngleDeg:-75,
-  fontScale:0.56,
-  ornament:'radial-ticks',
-  sigilWidth:0.0112
- }),
- Object.freeze({
-  id:'astral-dots',
-  label:'星点紋章',
-  outerRadius:0.426,
-  innerRadius:0.314,
-  outerWidth:0.0064,
-  innerWidth:0.0090,
-  inkColor:'#182236',
-  accentColor:'#2d3f5e',
-  wobbleAmp:0.00044,
-  wobbleFreqA:23,
-  wobbleFreqB:53,
-  startAngleDeg:-95,
-  fontScale:0.57,
-  ornament:'outer-dots',
-  sigilWidth:0.0118
- }),
- Object.freeze({
-  id:'crimson-quill',
-  label:'深朱羽筆',
-  outerRadius:0.434,
-  innerRadius:0.310,
-  outerWidth:0.0066,
-  innerWidth:0.0096,
-  inkColor:'#381515',
-  accentColor:'#632a24',
-  wobbleAmp:0.00058,
-  wobbleFreqA:15,
-  wobbleFreqB:37,
-  startAngleDeg:-120,
-  fontScale:0.55,
-  ornament:'cardinal-diamonds',
-  sigilWidth:0.0120
- }),
- Object.freeze({
-  id:'ancient-scroll',
-  label:'蒼墨写本',
-  outerRadius:0.422,
-  innerRadius:0.305,
-  outerWidth:0.0068,
-  innerWidth:0.0092,
-  inkColor:'#192b24',
-  accentColor:'#2e4d41',
-  wobbleAmp:0.00048,
-  wobbleFreqA:21,
-  wobbleFreqB:43,
-  startAngleDeg:-85,
-  fontScale:0.55,
-  ornament:'outer-ticks-dots',
-  sigilWidth:0.0116
  })
 ]);
 
@@ -206,7 +119,7 @@ export const SPELL_VARIATIONS=Object.freeze([
  Object.freeze({id:'flame-3',attribute:'flame',text:'RISING EMBER BLAZE FIRE'}),
  Object.freeze({id:'flame-4',attribute:'flame',text:'MOLTEN FLARE SCORCH WILDFIRE'}),
  // bolt
- Object.freeze({id:'bolt-1',attribute:'bolt',text:'FLASHING LIGHTNING THUNDER BOLT'}),
+ Object.freeze({id:'bolt-1',attribute:'bolt',text:'FLASHING LIGHTNING SPARK BOLT'}),
  Object.freeze({id:'bolt-2',attribute:'bolt',text:'ELECTRIC SPARK SUDDEN SHOCK'}),
  Object.freeze({id:'bolt-3',attribute:'bolt',text:'THUNDERBOLT SURGE PLASMA ENERGY'}),
  Object.freeze({id:'bolt-4',attribute:'bolt',text:'BRIGHT VOLTAGE RAPID CURRENT'}),
@@ -214,12 +127,12 @@ export const SPELL_VARIATIONS=Object.freeze([
  Object.freeze({id:'aqua-1',attribute:'aqua',text:'FLOWING WATER GENTLE RAIN'}),
  Object.freeze({id:'aqua-2',attribute:'aqua',text:'DEEP OCEAN WAVE CALM'}),
  Object.freeze({id:'aqua-3',attribute:'aqua',text:'CLEAR RIVER STREAM FLOOD'}),
- Object.freeze({id:'aqua-4',attribute:'aqua',text:'FALLING FROST MIST SEA'}),
+ Object.freeze({id:'aqua-4',attribute:'aqua',text:'CALM WATER LAKE TIDE'}),
  // gravity
  Object.freeze({id:'gravity-1',attribute:'gravity',text:'HEAVY GRAVITY WEIGHT EARTH'}),
  Object.freeze({id:'gravity-2',attribute:'gravity',text:'FALLING MASS STELLAR ORBIT'}),
  Object.freeze({id:'gravity-3',attribute:'gravity',text:'SOLID STONE FORCE GROUND'}),
- Object.freeze({id:'gravity-4',attribute:'gravity',text:'COSMIC ATTRACTION METEOR PULL'}),
+ Object.freeze({id:'gravity-4',attribute:'gravity',text:'FALLING METEOR GRAVITY FORCE'}),
  // storm
  Object.freeze({id:'storm-1',attribute:'storm',text:'RAGING STORM WIND SKY'}),
  Object.freeze({id:'storm-2',attribute:'storm',text:'SWIRLING TEMPEST GALE RAIN'}),
@@ -234,7 +147,7 @@ export const SPELL_VARIATIONS=Object.freeze([
  Object.freeze({id:'chaos-1',attribute:'chaos',text:'WILD CHAOS DISORDER NOISE'}),
  Object.freeze({id:'chaos-2',attribute:'chaos',text:'TWIST REALITY RANDOM MADNESS'}),
  Object.freeze({id:'chaos-3',attribute:'chaos',text:'BREAK RULE PURE ENTROPY'}),
- Object.freeze({id:'chaos-4',attribute:'chaos',text:'FORBIDDEN CURSE DARK CONFUSION'})
+ Object.freeze({id:'chaos-4',attribute:'chaos',text:'CHAOS DISORDER RANDOM CONFUSION'})
 ]);
 
 // 4 roles x 4 designs = 16 sigils in normalized [-1, 1] coordinates.
@@ -270,7 +183,7 @@ export const SIGIL_DESIGNS=Object.freeze([
    [[0,-0.92],[0.58,-0.02],[0.24,-0.02],[0.24,0.84],[-0.24,0.84],[-0.24,-0.02],[-0.58,-0.02],[0,-0.92]]
   ])
  }),
- // defense: broad polygons and shields
+ // defense: broad polygons and straight-edged shields
  Object.freeze({
   id:'defense-hexagon',
   role:'defense',
@@ -283,14 +196,15 @@ export const SIGIL_DESIGNS=Object.freeze([
   role:'defense',
   strokes:Object.freeze([
    shieldStroke(),
-   [[0,-0.68],[0,0.68]]
+   [[0,-0.62],[0,0.58]]
   ])
  }),
  Object.freeze({
-  id:'defense-pentagon',
+  id:'defense-flat-hexagon',
   role:'defense',
   strokes:Object.freeze([
-   regularPolygon(5,0.86,-90,true)
+   regularPolygon(6,0.86,0,true),
+   [[0,-0.58],[0,0.58]]
   ])
  }),
  Object.freeze({
@@ -302,22 +216,22 @@ export const SIGIL_DESIGNS=Object.freeze([
    [[-0.48,0],[0.48,0]]
   ])
  }),
- // support: smooth circles and rounded cloud
+ // support: smooth circles and rounded cloud (kept <=0.70 so detectClosedPathsJs never picks them as inner ring)
  Object.freeze({
   id:'support-circle-cross',
   role:'support',
   strokes:Object.freeze([
-   circleStroke(0,0,0.82,64),
-   [[0,-0.66],[0,0.66]],
-   [[-0.66,0],[0.66,0]]
+   circleStroke(0,0,0.68,64),
+   [[0,-0.52],[0,0.52]],
+   [[-0.52,0],[0.52,0]]
   ])
  }),
  Object.freeze({
   id:'support-double-ring',
   role:'support',
   strokes:Object.freeze([
-   circleStroke(0,0,0.84,64),
-   circleStroke(0,0,0.46,48)
+   circleStroke(0,0,0.70,64),
+   circleStroke(0,0,0.38,48)
   ])
  }),
  Object.freeze({
@@ -331,10 +245,10 @@ export const SIGIL_DESIGNS=Object.freeze([
   id:'support-tri-seal',
   role:'support',
   strokes:Object.freeze([
-   circleStroke(0,0,0.88,64),
-   circleStroke(0,-0.32,0.30,36),
-   circleStroke(-0.30,0.24,0.28,36),
-   circleStroke(0.30,0.24,0.28,36)
+   circleStroke(0,0,0.70,64),
+   circleStroke(0,-0.25,0.24,36),
+   circleStroke(-0.24,0.19,0.22,36),
+   circleStroke(0.24,0.19,0.22,36)
   ])
  }),
  // debuff: open disconnected straight lines & crossing arrows
@@ -437,54 +351,6 @@ function brushCircle(ctx,size,radius,width,pattern){
  ctx.globalAlpha=1;
 }
 
-function paintOrnaments(ctx,size,pattern){
- const c=size/2,outer=size*pattern.outerRadius;
- ctx.strokeStyle=pattern.accentColor;ctx.fillStyle=pattern.accentColor;
- ctx.lineCap='round';ctx.lineJoin='round';
- if(pattern.ornament==='radial-ticks'||pattern.ornament==='outer-ticks-dots'){
-  const count=pattern.ornament==='radial-ticks'?24:16;
-  ctx.globalAlpha=.72;ctx.lineWidth=Math.max(1,size*.0032);
-  for(let i=0;i<count;i++){
-   const t=i*Math.PI*2/count;
-   const r0=outer+size*.018,r1=outer+size*(i%2===0?.036:.026);
-   ctx.beginPath();
-   ctx.moveTo(c+r0*Math.cos(t),c+r0*Math.sin(t));
-   ctx.lineTo(c+r1*Math.cos(t),c+r1*Math.sin(t));
-   ctx.stroke();
-  }
-  if(pattern.ornament==='outer-ticks-dots'){
-   for(let i=0;i<count;i++){
-    const t=(i+.5)*Math.PI*2/count,r=outer+size*.026;
-    ctx.beginPath();ctx.arc(c+r*Math.cos(t),c+r*Math.sin(t),Math.max(1.2,size*.0045),0,Math.PI*2);ctx.fill();
-   }
-  }
-  ctx.globalAlpha=1;
- }else if(pattern.ornament==='outer-dots'){
-  ctx.globalAlpha=.72;
-  for(let i=0;i<36;i++){
-   const t=i*Math.PI*2/36,r=outer+size*.024;
-   ctx.beginPath();ctx.arc(c+r*Math.cos(t),c+r*Math.sin(t),Math.max(1.2,size*(i%3===0?.0055:.0032)),0,Math.PI*2);ctx.fill();
-  }
-  ctx.globalAlpha=1;
- }else if(pattern.ornament==='cardinal-diamonds'){
-  ctx.globalAlpha=.76;
-  const d=size*.016,r=outer+size*.034;
-  for(let i=0;i<4;i++){
-   const t=i*Math.PI/2,px=c+r*Math.cos(t),py=c+r*Math.sin(t);
-   ctx.beginPath();ctx.moveTo(px,py-d);ctx.lineTo(px+d*.7,py);ctx.lineTo(px,py+d);ctx.lineTo(px-d*.7,py);ctx.closePath();ctx.fill();
-  }
-  ctx.globalAlpha=1;
- }else if(pattern.ornament==='corner-marks'){
-  ctx.globalAlpha=.55;ctx.lineWidth=Math.max(1.2,size*.004);
-  const pad=size*.065,arm=size*.075;
-  const corners=[[pad,pad,1,1],[size-pad,pad,-1,1],[size-pad,size-pad,-1,-1],[pad,size-pad,1,-1]];
-  for(const [x,y,dx,dy] of corners){
-   ctx.beginPath();ctx.moveTo(x,y+dy*arm);ctx.lineTo(x,y);ctx.lineTo(x+dx*arm,y);ctx.stroke();
-  }
-  ctx.globalAlpha=1;
- }
-}
-
 function strokePolyline(ctx,points,transform,width,color){
  if(!points.length)return;
  ctx.beginPath();
@@ -524,26 +390,26 @@ function paintRingSpell(ctx,size,pattern,spellText,seed){
  ctx.textBaseline='middle';
  const chars=[...text];
  const widths=chars.map(ch=>{
-  if(ch===' ')return fontSize*.52;
+  if(ch===' ')return fontSize*.85;
   const m=ctx.measureText?.(ch)?.width;
   return Number.isFinite(m)&&m>0?m:fontSize*.64;
  });
- const gap=fontSize*.07;
- const totalAdvance=widths.reduce((sum,w)=>sum+w+gap,0);
+ const gap=fontSize*.09;
+ const totalSpan=widths.reduce((sum,w)=>sum+w,0)+gap*Math.max(0,chars.length-1);
  const maxArc=Math.PI*2*ringRadius*.90;
- const scale=totalAdvance>maxArc?maxArc/totalAdvance:1;
+ const scale=totalSpan>maxArc?maxArc/totalSpan:1;
  const rand=makeRng(seed^0x5a5a5a);
- let cursor=-totalAdvance*scale/2;
+ let cursor=-totalSpan*scale/2;
  const startRad=pattern.startAngleDeg*Math.PI/180;
  for(let i=0;i<chars.length;i++){
-  const step=(widths[i]+gap)*scale;
-  const centerArc=cursor+step/2;
-  cursor+=step;
+  const w=widths[i]*scale;
+  const centerArc=cursor+w/2;
+  cursor+=w+gap*scale;
   const ch=chars[i];
   if(ch===' ')continue;
   const angle=startRad+centerArc/ringRadius;
-  const rJitter=(rand()-.5)*bandWidth*.035;
-  const rotJitter=(rand()-.5)*.045;
+  const rJitter=(rand()-.5)*bandWidth*.02;
+  const rotJitter=(rand()-.5)*.02;
   const r=ringRadius+rJitter;
   const x=c+Math.cos(angle)*r,y=c+Math.sin(angle)*r;
   ctx.save();
@@ -564,7 +430,6 @@ export function paintSynthesizedCircle(canvas,recipe,{size=512,parchmentImage=nu
  if(parchmentImage?.naturalWidth>0)ctx.drawImage(parchmentImage,0,0,size,size);
  else paintParchment(ctx,size,recipe.seed);
  const {pattern,spell,sigil,seed}=recipe;
- paintOrnaments(ctx,size,pattern);
  brushCircle(ctx,size,pattern.outerRadius,pattern.outerWidth,pattern);
  brushCircle(ctx,size,pattern.innerRadius,pattern.innerWidth,pattern);
  paintRingSpell(ctx,size,pattern,spell.text,seed);

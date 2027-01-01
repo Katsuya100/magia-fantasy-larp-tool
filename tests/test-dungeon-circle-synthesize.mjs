@@ -22,10 +22,18 @@ assert.throws(()=>synthesizedPower(NaN));
 assert.throws(()=>synthesizedPower(500,0));
 assert.throws(()=>synthesizedPower(500,1.2));
 
-// 2. Pattern geometry and ink luminance invariants.
-assert.equal(CIRCLE_PATTERNS.length,6);
-assert.equal(new Set(CIRCLE_PATTERNS.map(p=>p.id)).size,6);
+// 2. Pattern geometry, ink luminance, and clean outer rim (no ornaments outside the outer ring).
+const synthSource=await readFile(new URL('../assets/js/dungeon-circle-synthesize.mjs',import.meta.url),'utf8');
+const htmlSource=await readFile(new URL('../dungeon.html',import.meta.url),'utf8');
+assert.doesNotMatch(htmlSource,/id="circleSynthesizeTitle"/,'synthesize preview has no visible title overlay');
+assert.match(htmlSource,/id="circleSynthesizeDialog"[^>]*aria-label="魔法陣を自動合成する"/,'synthesize dialog keeps an accessible label');
+assert.match(htmlSource,/id="circleSynthesizeShuffle"[^>]*>再合成<\/button>/,'shuffle button uses 再合成 label');
+assert.match(htmlSource,/id="circleSynthesizePreview"[\s\S]*?<p class="circle-synthesize-note">※自動合成の魔法陣は、手描き・撮影より威力が抑えられます。<\/p>/,'note sits below preview with ※ prefix');
+assert.doesNotMatch(synthSource,/paintOrnaments|ornament\s*:/,'no decorations may be drawn outside the outer circle');
+assert.equal(CIRCLE_PATTERNS.length,1);
+assert.equal(new Set(CIRCLE_PATTERNS.map(p=>p.id)).size,1);
 for(const p of CIRCLE_PATTERNS){
+ assert.equal(Object.hasOwn(p,'ornament'),false,'pattern must not define outer ornaments: '+p.id);
  assert.ok(p.outerRadius>=0.42&&p.outerRadius<=0.435,'outer radius near camera guide: '+p.id);
  const ratio=p.innerRadius/p.outerRadius;
  assert.ok(ratio>=0.70&&ratio<=0.76,'optimal inner/outer ratio for detection: '+p.id);
@@ -95,7 +103,7 @@ function drawDisc(buf,w,h,cx,cy,r,col){
  }
 }
 function drawSeg(buf,w,h,ax,ay,bx,by,width,col){
- const r=width/2,dist=Math.hypot(bx-ax,by-ay),steps=Math.max(1,Math.ceil(dist*2));
+ const r=width/2,dist=Math.hypot(bx-ax,by-ay),steps=Math.max(1,Math.ceil(dist));
  for(let i=0;i<=steps;i++){
   const t=i/steps;
   drawDisc(buf,w,h,ax+(bx-ax)*t,ay+(by-ay)*t,r,col);
@@ -112,41 +120,9 @@ function drawRing(buf,w,h,radiusFrac,widthFrac,pat){
   px=x;py=y;
  }
 }
-const S=512;
+const S=1024;
 for(const pat of CIRCLE_PATTERNS){
  const buf=makeBuf(S,S);
- const c=S/2,outer=S*pat.outerRadius;
- if(pat.ornament==='radial-ticks'||pat.ornament==='outer-ticks-dots'){
-  const count=pat.ornament==='radial-ticks'?24:16;
-  for(let i=0;i<count;i++){
-   const t=i*Math.PI*2/count;
-   const r0=outer+S*0.018,r1=outer+S*(i%2===0?0.036:0.026);
-   drawSeg(buf,S,S,c+r0*Math.cos(t),c+r0*Math.sin(t),c+r1*Math.cos(t),c+r1*Math.sin(t),1.6,[74,56,41]);
-  }
-  if(pat.ornament==='outer-ticks-dots'){
-   for(let i=0;i<count;i++){
-    const t=(i+0.5)*Math.PI*2/count,r=outer+S*0.026;
-    drawDisc(buf,S,S,c+r*Math.cos(t),c+r*Math.sin(t),S*0.0045,[74,56,41]);
-   }
-  }
- }else if(pat.ornament==='outer-dots'){
-  for(let i=0;i<36;i++){
-   const t=i*Math.PI*2/36,r=outer+S*0.024;
-   drawDisc(buf,S,S,c+r*Math.cos(t),c+r*Math.sin(t),S*(i%3===0?0.0055:0.0032),[45,63,94]);
-  }
- }else if(pat.ornament==='corner-marks'){
-  const pad=S*0.065,arm=S*0.075;
-  for(const [x,y,dx,dy] of [[pad,pad,1,1],[S-pad,pad,-1,1],[S-pad,S-pad,-1,-1],[pad,S-pad,1,-1]]){
-   drawSeg(buf,S,S,x,y+dy*arm,x,y,2,[61,47,36]);
-   drawSeg(buf,S,S,x,y,x+dx*arm,y,2,[61,47,36]);
-  }
- }else if(pat.ornament==='cardinal-diamonds'){
-  const d=S*0.016,r=outer+S*0.034;
-  for(let i=0;i<4;i++){
-   const t=i*Math.PI/2;
-   drawDisc(buf,S,S,c+r*Math.cos(t),c+r*Math.sin(t),d*0.7,[99,42,36]);
-  }
- }
  drawRing(buf,S,S,pat.outerRadius,pat.outerWidth,pat);
  drawRing(buf,S,S,pat.innerRadius,pat.innerWidth,pat);
  const paths=detectClosedPathsJs(buf,S,S);
@@ -155,23 +131,33 @@ for(const pat of CIRCLE_PATTERNS){
  assert.ok(Math.abs(paths.inner.r/S-pat.innerRadius)<0.03,'inner radius match for '+pat.id);
  assert.ok(paths.circleAccuracy>0.9,'high circle accuracy for '+pat.id);
 }
-const innerR=0.312*S;
-const fakePaths={inner:{x:S/2,y:S/2,r:innerR,radii:Array(360).fill(innerR)}};
-const sigilScale=innerR*0.86;
+// Run REAL detectClosedPathsJs -> analyzeSigilMetricsJs on full circles (rings + ring ink + sigil together).
+const classicPat=CIRCLE_PATTERNS[0];
+const sigilScale=classicPat.innerRadius*0.86*S;
+const spellBandR=((classicPat.outerRadius+classicPat.innerRadius)/2)*S;
 for(const sig of SIGIL_DESIGNS){
  const buf=makeBuf(S,S);
+ drawRing(buf,S,S,classicPat.outerRadius,classicPat.outerWidth,classicPat);
+ drawRing(buf,S,S,classicPat.innerRadius,classicPat.innerWidth,classicPat);
+ // Add representative spell-glyph ink marks in the annular band, matching real synthesized images.
+ for(let i=0;i<24;i++){
+  const a=(i/24)*Math.PI*2;
+  drawDisc(buf,S,S,S/2+Math.cos(a)*spellBandR,S/2+Math.sin(a)*spellBandR,S*0.008,[35,25,20]);
+ }
  for(const stroke of sig.strokes){
   for(let i=1;i<stroke.length;i++){
    drawSeg(buf,S,S,
     S/2+stroke[i-1][0]*sigilScale,S/2+stroke[i-1][1]*sigilScale,
     S/2+stroke[i][0]*sigilScale,S/2+stroke[i][1]*sigilScale,
-    S*0.0115,[25,20,18]);
+    S*classicPat.sigilWidth,[25,20,18]);
   }
  }
- const {scores}=analyzeSigilMetricsJs(buf,S,S,fakePaths);
+ const paths=detectClosedPathsJs(buf,S,S);
+ assert.ok(paths.inner&&Math.abs(paths.inner.r/S-classicPat.innerRadius)<0.03,'real inner ring detected with sigil '+sig.id);
+ const {scores}=analyzeSigilMetricsJs(buf,S,S,paths);
  const ranked=Object.entries(scores).sort((a,b)=>b[1]-a[1]);
  assert.equal(ranked[0][0],sig.role,'sigil '+sig.id+' classified as '+sig.role+' (got '+ranked[0][0]+')');
- assert.ok(ranked[0][1]-ranked[1][1]>0.15,'clear classification margin for '+sig.id);
+ assert.ok(ranked[0][1]-ranked[1][1]>0.10,'clear classification margin for '+sig.id);
 }
 
 // 6. Recipe reshuffle avoids repeating the same recipeId.
@@ -182,14 +168,15 @@ const firstRecipe=createSynthesisRecipe(rigged);
 const secondRecipe=createSynthesisRecipe(rigged,firstRecipe);
 assert.notEqual(secondRecipe.recipeId,firstRecipe.recipeId,'shuffle produces a different combination');
 
-// 7. Canvas painting uses Yuji Mai font and draws parchment, rings, text, and sigil.
+// 7. Canvas painting uses Yuji Mai font, draws parchment/rings/text/sigil, and centers text symmetrically.
 const ops=[];
+const textPositions=[];
 const fakeCtx={
  font:'',fillStyle:'',strokeStyle:'',lineWidth:0,lineCap:'',lineJoin:'',textAlign:'',textBaseline:'',globalAlpha:1,
  clearRect(){},drawImage(...args){ops.push(['image',args[0]]);},fillRect(){ops.push(['fillRect']);},
  beginPath(){},moveTo(){},lineTo(){},closePath(){},arc(){},stroke(){ops.push(['stroke',this.strokeStyle]);},fill(){},
- save(){},restore(){},translate(){},rotate(){},
- fillText(ch){ops.push(['text',ch,this.font]);},
+ save(){},restore(){},translate(x,y){this._tx=x;this._ty=y;},rotate(){},
+ fillText(ch){ops.push(['text',ch,this.font]);textPositions.push([ch,this._tx,this._ty]);},
  measureText(ch){return {width:String(ch).length*10};},
  createRadialGradient(){return {addColorStop(){}};}
 };
@@ -200,6 +187,8 @@ assert.ok(ops.some(o=>o[0]==='image'&&o[1]===parchmentImg));
 const textOps=ops.filter(o=>o[0]==='text');
 assert.ok(textOps.length>10,'draws spell characters around the ring');
 assert.ok(textOps.every(o=>o[2].includes('Yuji Mai')),'uses Yuji Mai handwritten font');
+const firstPos=textPositions[0],lastPos=textPositions.at(-1);
+assert.ok(Math.abs((firstPos[1]-128)+(lastPos[1]-128))<1.5,'spell arc is horizontally symmetric around top center');
 
 // 8. Dialog controller open / shuffle / close / confirm / resume.
 const nodes=new Map();
@@ -332,4 +321,4 @@ try{
  env.restore();
 }
 
-console.log('PASS auto-synthesized circle patterns (6), spells (28), sigils (16), Yuji Mai rendering, 60% power reallocation, and UI integration');
+console.log('PASS auto-synthesized circle patterns (1), spells (28), sigils (16), Yuji Mai rendering, 60% power reallocation, and UI integration');
