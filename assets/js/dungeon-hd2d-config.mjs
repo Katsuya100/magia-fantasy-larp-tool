@@ -76,6 +76,8 @@ export function createDefaultHd2dConfig(){
    attackLungePx:0,
    // Normal enemy death fade window (fraction of the 1120ms death ceremony).
    enemyDeathFade:{startRatio:0.56,endRatio:0.96},
+   // Speed multiplier to fast-forward a fatally defeated enemy's attack before switching directly into defeat.
+   fatalAttackSpeed:3.0,
    // Smooth attack chaining when a follow-up triggers mid-attack (e.g., buffered input at 308ms):
    // fast-forward the remaining frames of the current attack, then compress the first 1/3 of the next.
    chain:{
