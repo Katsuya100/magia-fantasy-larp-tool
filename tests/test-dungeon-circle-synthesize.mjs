@@ -298,7 +298,6 @@ try{
  await wait(()=>!$('storyOverlay').hidden&&$('storyOverlay').dataset.mode==='dialogue','afterFirstCircle overlay');
  await advanceStoryOverlay();
  // Complete story circles #2 (testing shuffle!) and #3, then defeat Master.
- await $('openCircleCreate').fire('click');
  await wait(()=>$('circleFirstChoiceDialog').open,'choice dialog 2');
  await $('circleFirstChoiceSynthesize').fire('click');
  await wait(()=>$('circleSynthesizeDialog').open,'second synth dialog');
@@ -309,7 +308,6 @@ try{
  await wait(async()=>(await allCircles(db)).length===2,'story circle 2 saved');
  await wait(()=>!$('storyOverlay').hidden&&$('storyOverlay').dataset.mode==='dialogue','afterSecondCircle overlay');
  await advanceStoryOverlay();
- await $('openCircleCreate').fire('click');
  await wait(()=>$('circleFirstChoiceDialog').open,'choice dialog 3');
  await $('circleFirstChoiceSynthesize').fire('click');
  await wait(()=>$('circleSynthesizeDialog').open,'third synth dialog');
