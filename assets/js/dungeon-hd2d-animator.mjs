@@ -6,7 +6,7 @@
 // - player permadeath: defeat_permadeath (casual: defeat_kneel)
 // - boss_l100 defeat: 4-stage timeline synced to the 5.7s finale ceremony
 
-import {getHd2dConfig,DEFAULT_PLAYER_AVATAR_ID,normalizePlayerAvatarId,getPlayerMirrorVariant} from './dungeon-hd2d-config.mjs';
+import {getHd2dConfig,DEFAULT_PLAYER_AVATAR_ID,normalizePlayerAvatarId,getPlayerMirrorVariant,getStoryNpcSprite} from './dungeon-hd2d-config.mjs';
 
 function positiveOr(value,fallback){
  const n=Number(value);
@@ -63,7 +63,14 @@ function getCharacterMeta(manifest,side,characterId,heroAvatarId=DEFAULT_PLAYER_
  if(isMirrorEnemy(manifest,side,characterId)){
   return manifest.players?.[normalizePlayerAvatarId(heroAvatarId)]||null;
  }
- return (side==='hero'?manifest.players?.[characterId]:manifest.enemies?.[characterId])||null;
+ if(side==='enemy'){
+  if(manifest.enemies?.[characterId])return manifest.enemies[characterId];
+  if(manifest.npcs?.[characterId])return manifest.npcs[characterId];
+  const npc=getStoryNpcSprite(characterId);
+  if(npc)return manifest.players?.[npc.fallbackPlayerId]||null;
+  return null;
+ }
+ return manifest.players?.[characterId]||null;
 }
 
 function frameIndexAt(durations,elapsedMs,loop){
@@ -405,6 +412,29 @@ export function createHd2dAnimator(manifest=null,configOverride=null){
    state.mode='defeat';
    state.motion='defeat_permadeath';
    state.motionConfigKey=bossTier&&bossTier!=='none'?'defeatBoss':'defeat';
+   return state.motion;
+  }
+  if(activeManifest?.npcs?.[state.characterId]){
+   const npcMotions=activeManifest.npcs[state.characterId].motions||{};
+   if(npcMotions.defeat){
+    state.mode='defeat';
+    state.motion='defeat';
+    state.motionConfigKey='defeat';
+    return state.motion;
+   }
+   if(npcMotions.defeat_kneel){
+    state.mode='defeat';
+    state.motion='defeat_kneel';
+    state.motionConfigKey='defeatPlayerKneel';
+    return state.motion;
+   }
+  }
+  const npc=!activeManifest?.enemies?.[state.characterId]?getStoryNpcSprite(state.characterId):null;
+  const npcMeta=npc?activeManifest?.players?.[npc.fallbackPlayerId]:null;
+  if(npc?.defeatMotion&&npcMeta?.motions?.[npc.defeatMotion]&&!npcMeta?.motions?.defeat){
+   state.mode='defeat';
+   state.motion=npc.defeatMotion;
+   state.motionConfigKey='defeatPlayerKneel';
    return state.motion;
   }
   state.mode='defeat';

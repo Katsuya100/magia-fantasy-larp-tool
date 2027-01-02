@@ -312,6 +312,15 @@ export function createSynthesisRecipe(random=Math.random,previous=null){
  return {pattern,spell,sigil,seed,recipeId};
 }
 
+export function createForcedSynthesisRecipe(attribute='flame',role='attack'){
+ const pattern=CIRCLE_PATTERNS[0];
+ const spell=SPELL_VARIATIONS.find(item=>item.attribute===attribute)||SPELL_VARIATIONS[0];
+ const sigil=SIGIL_DESIGNS.find(item=>item.role===role)||SIGIL_DESIGNS[0];
+ const seed=263119;
+ const recipeId=pattern.id+'|'+spell.id+'|'+sigil.id;
+ return {pattern,spell,sigil,seed,recipeId};
+}
+
 function makeRng(seed){
  let s=(seed>>>0)||263119;
  return ()=>{
@@ -453,7 +462,7 @@ function canvasBlob(canvas,type,quality){
  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?.size?resolve(blob):reject(Error('魔法陣画像を作成できません。')),type,quality));
 }
 
-export function initCircleSynthesizer(doc,{onSave,onClose}={}){
+export function initCircleSynthesizer(doc,{onSave,onPresent,onClose}={}){
  const get=id=>doc.getElementById(id);
  const dialog=get('circleSynthesizeDialog');
  const preview=get('circleSynthesizePreview');
@@ -463,12 +472,12 @@ export function initCircleSynthesizer(doc,{onSave,onClose}={}){
  const confirmBtn=get('circleSynthesizeConfirm');
  const parchment=get('circleDrawingParchment');
  let recipe=createSynthesisRecipe();
- let busy=false,previousFocus=null,fontToken=0;
+ let busy=false,locked=false,previousFocus=null,fontToken=0;
 
  const message=text=>{status.textContent=text;};
  function syncButtons(){
-  closeBtn.disabled=busy;
-  shuffleBtn.disabled=busy;
+  closeBtn.disabled=busy||locked;
+  shuffleBtn.disabled=busy||locked;
   confirmBtn.disabled=busy;
   confirmBtn.textContent=busy?'登録中…':'決定';
  }
@@ -487,7 +496,7 @@ export function initCircleSynthesizer(doc,{onSave,onClose}={}){
  parchment.addEventListener('error',()=>{if(dialog.open)message('羊皮紙の背景画像を読み込めませんでした。');});
 
  function shuffle(){
-  if(busy)return;
+  if(busy||locked)return;
   recipe=createSynthesisRecipe(Math.random,recipe);
   message('');
   repaint();
@@ -505,6 +514,7 @@ export function initCircleSynthesizer(doc,{onSave,onClose}={}){
    const image=await canvasBlob(canvas,'image/jpeg',.92);
    closeDungeonDialog(dialog);
    await onSave(image);
+   locked=false;
   }catch(error){
    message('登録できませんでした：'+String(error?.message||error));
   }finally{
@@ -512,7 +522,7 @@ export function initCircleSynthesizer(doc,{onSave,onClose}={}){
   }
  }
  function close(){
-  if(busy||!dialog.open)return;
+  if(busy||locked||!dialog.open)return;
   closeDungeonDialog(dialog);
   onClose?.();
  }
@@ -527,15 +537,23 @@ export function initCircleSynthesizer(doc,{onSave,onClose}={}){
   if(!dialog.open)showDungeonDialog(dialog);
   repaint();
   confirmBtn.focus();
+  onPresent?.({locked,recipe});
   refreshFont();
  }
  return {
   open(){
+   locked=false;
    recipe=createSynthesisRecipe(Math.random,recipe);
    previousFocus=doc.activeElement;
    present();
   },
-  // Analysis cancellation retains the current synthesized circle.
+  openForced({attribute='flame',role='attack',locked:isLocked=true}={}){
+   locked=Boolean(isLocked);
+   recipe=createForcedSynthesisRecipe(attribute,role);
+   previousFocus=doc.activeElement;
+   present();
+  },
+  // Analysis cancellation retains the current synthesized circle and lock state.
   resume(){present();}
  };
 }

@@ -64,8 +64,9 @@ export function nextLayer(fight){return layerOfFight(fight)+1;}
 // Successfully returned layers and active runs establish legacy minimums.
 export function deepestReachedLayer(profile){
  const depth=Number(profile?.deepestReachedLayer);
+ const activeLayer=profile?.run?.isTutorialBattle?0:layerOfFight(profile?.run?.floor);
  return Math.max(Number.isSafeInteger(depth)&&depth>0?depth:0,
-  deepestReturnedLayer(profile),layerOfFight(profile?.run?.floor));
+  deepestReturnedLayer(profile),activeLayer);
 }
 export function recordReachedLayer(profile,fight){
  const reached=layerOfFight(fight);

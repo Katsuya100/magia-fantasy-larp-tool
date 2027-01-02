@@ -8,8 +8,11 @@ const originalRandom=Math.random;Math.random=()=>.9999;
 const wait=async(check,message)=>{const end=Date.now()+9000;while(Date.now()<end){if(await check())return;await new Promise(r=>setTimeout(r,25));}throw Error('UI timeout: '+message);};
 const btn=data=>({disabled:false,dataset:data,closest(){return this;}});
 const env=fakeDungeonBrowser(),doc=env.document,$=id=>doc.getElementById(id);
+const parchmentEl=$('circleDrawingParchment');parchmentEl.naturalWidth=256;parchmentEl.decode=async()=>{};
+const advanceStoryModal=async()=>{while(!$('storyModal').hidden)await $('storyModalNext').fire('click');};
+const advanceStoryOverlay=async()=>{while(!$('storyOverlay').hidden&&$('storyOverlay').dataset.mode==='dialogue')await $('storyOverlayNext').fire('click');};
 try{
- await import('../assets/js/dungeon-app.mjs?integration=first');
+ const appModule=await import('../assets/js/dungeon-app.mjs?integration=first');
  await wait(()=>$('playerStats').innerHTML.includes('Lv.1'),'first launch');
  assert.equal($('prepare').hidden,false,'first view is preparation and departure');
  assert.equal($('startupMask').hidden,true,'startup dialog closes after all data and save loading');
@@ -49,9 +52,53 @@ try{
  assert.equal($('nameDialog').open,false,'naming dialog closes after saving');
  assert.equal((await getProfile(await openStore(env.factory))).name,'星渡り');
  assert.match($('playerStats').innerHTML,/星渡り/);
- assert.equal($('circleFirstChoiceDialog').open,true,'first creation offers a direct choice');
+ await wait(()=>!$('storyModal').hidden,'first-launch story modal opens');
+ await advanceStoryModal();
+ await wait(()=>$('library').hidden===false&&$('circleFirstChoiceDialog').open&&!$('storyOverlay').hidden,'forced synth guide opens inside choice dialog');
+ assert.equal($('circleFirstChoiceSynthesize').dataset.storyFinger,'true','finger points to auto-construct');
+ // Complete the first-launch Master story via 3 auto-synthesized circles, then clear them for the original UI test flow.
+ {
+  const storyDb=await openStore(env.factory);
+  for(let i=1;i<=3;i++){
+   if(i>1){
+    await wait(()=>$('openCircleCreate').disabled===false,'create ready '+i);
+    await $('openCircleCreate').fire('click');
+   }
+   await wait(()=>$('circleFirstChoiceDialog').open,'choice dialog '+i);
+   await $('circleFirstChoiceSynthesize').fire('click');
+   await wait(()=>$('circleSynthesizeDialog').open,'synth dialog '+i);
+   await $('circleSynthesizeConfirm').fire('click');
+   await wait(async()=>(await allCircles(storyDb)).length===i,'story circle '+i+' saved');
+   if(i<3){
+    await wait(()=>!$('storyOverlay').hidden&&$('storyOverlay').dataset.mode==='dialogue','story overlay after circle '+i);
+    await advanceStoryOverlay();
+   }
+  }
+  await wait(()=>!$('storyModal').hidden,'pre-battle modal opens');
+  await advanceStoryModal();
+  await wait(()=>!$('storyOverlay').hidden&&$('storyOverlay').dataset.mode==='dialogue','battle hint opens');
+  await advanceStoryOverlay();
+  const examProfile=await getProfile(storyDb);
+  examProfile.run.enemy.hp=1;
+  await saveProfile(storyDb,examProfile);
+  await appModule.refreshDungeonViewFromBackup();
+  await doc.click(btn({cast:'0'}));
+  await wait(()=>!$('storyModal').hidden,'victory modal opens');
+  await advanceStoryModal();
+  await wait(()=>$('prepare').hidden===false,'story completes and enters prepare');
+  const cleared=await getProfile(storyDb);
+  assert.equal(cleared.tutorialStoryDone,true);
+  await doc.click(btn({view:'library'}));
+  for(const c of await allCircles(storyDb)){
+   await doc.click(btn({remove:c.id}));
+   await $('confirmCircleAction').fire('click');
+  }
+  await wait(async()=>(await allCircles(storyDb)).length===0,'tutorial circles removed before original assertions');
+ }
+ await $('openCircleCreate').fire('click');
+ assert.equal($('circleFirstChoiceDialog').open,true,'post-story create button opens choice dialog');
  await $('circleFirstChoiceDraw').fire('click');
- assert.equal($('circleFirstChoiceDialog').open,false,'choice closes after saving');
+ assert.equal($('circleFirstChoiceDialog').open,false,'choice closes after selecting draw');
  assert.equal($('circleDrawingDialog').open,true,'draw option opens the drawing editor directly');
  assert.equal($('circleDrawingLessonDialog').open,true,'first spell entry explains the handwritten spell');
  assert.equal($('tutorialTitle').textContent,'呪文を英語で書きましょう');

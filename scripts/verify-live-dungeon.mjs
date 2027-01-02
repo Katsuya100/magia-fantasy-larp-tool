@@ -5,7 +5,7 @@ const expectedHtml=await readFile(new URL('../dungeon.html',import.meta.url),'ut
 const version=expectedHtml.match(/data-release="(\d{8}\.\d+)"/)?.[1];
 if(!version)throw Error('Missing current release marker');
 const assets=['assets/css/dungeon.css','assets/js/dungeon-app.mjs','assets/js/dungeon-name-filter.mjs','assets/js/dungeon-progress.mjs',
- 'assets/js/dungeon-tutorial.mjs',
+ 'assets/js/dungeon-tutorial.mjs','assets/js/dungeon-story-data.mjs','assets/js/dungeon-story.mjs',
  'assets/js/dungeon-combat-fx.mjs','assets/js/dungeon-hd2d-config.mjs','assets/js/dungeon-hd2d-animator.mjs','assets/js/dungeon-hd2d-renderer.mjs','assets/js/dungeon-store.mjs','assets/js/dungeon-legacy-cache.mjs',
  'assets/js/dungeon-photo-manager.mjs','assets/js/dungeon-cloud-sync.mjs','assets/js/dungeon-thumbnails.mjs','assets/js/dungeon-battle-cards.mjs',
  'assets/js/dungeon-upgrades.mjs','assets/js/dungeon-share.mjs',
