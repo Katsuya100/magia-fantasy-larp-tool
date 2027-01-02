@@ -8,7 +8,7 @@ export const SYNTHESIZED_POWER_RATE=0.6;
 export const SYNTHESIZED_FONT_FAMILY='"Yuji Mai", "Yu Mincho", Georgia, serif';
 
 export function synthesizedPower(power,rate=SYNTHESIZED_POWER_RATE){
- if(!Number.isFinite(power)||power<=0||!Number.isFinite(rate)||rate<=0||rate>1)throw Error('自動合成魔法陣の威力が不正です。');
+ if(!Number.isFinite(power)||power<=0||!Number.isFinite(rate)||rate<=0||rate>1)throw Error('自動構築魔法陣の威力が不正です。');
  return Math.round(scaleDungeonPower(power)*rate);
 }
 
@@ -423,7 +423,7 @@ function paintRingSpell(ctx,size,pattern,spellText,seed){
 }
 
 export function paintSynthesizedCircle(canvas,recipe,{size=512,parchmentImage=null}={}){
- if(!recipe?.pattern||!recipe?.spell||!recipe?.sigil)throw Error('自動合成レシピが不正です。');
+ if(!recipe?.pattern||!recipe?.spell||!recipe?.sigil)throw Error('自動構築レシピが不正です。');
  if(canvas.width!==size||canvas.height!==size){canvas.width=size;canvas.height=size;}
  const ctx=canvas.getContext('2d');if(!ctx)throw Error('魔法陣を描画できません。');
  ctx.clearRect(0,0,size,size);
@@ -453,7 +453,7 @@ function canvasBlob(canvas,type,quality){
  return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?.size?resolve(blob):reject(Error('魔法陣画像を作成できません。')),type,quality));
 }
 
-export function initCircleSynthesizer(doc,{onSave}={}){
+export function initCircleSynthesizer(doc,{onSave,onClose}={}){
  const get=id=>doc.getElementById(id);
  const dialog=get('circleSynthesizeDialog');
  const preview=get('circleSynthesizePreview');
@@ -514,6 +514,7 @@ export function initCircleSynthesizer(doc,{onSave}={}){
  function close(){
   if(busy||!dialog.open)return;
   closeDungeonDialog(dialog);
+  onClose?.();
  }
  closeBtn.addEventListener('click',close);
  shuffleBtn.addEventListener('click',shuffle);
