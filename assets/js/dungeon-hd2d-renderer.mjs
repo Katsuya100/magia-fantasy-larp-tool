@@ -8,7 +8,7 @@
 // No depth map is used for character fog or bottom-of-screen blur.
 // Provides a Canvas2D fallback when WebGL2 is unavailable, and safe no-op in headless Node tests.
 
-import {getHd2dConfig,normalizePlayerAvatarId,getPlayerMirrorVariant} from './dungeon-hd2d-config.mjs';
+import {getHd2dConfig,normalizePlayerAvatarId,getPlayerMirrorVariant,getStoryNpcSprite} from './dungeon-hd2d-config.mjs';
 
 const VERT_QUAD=`#version 300 es
 in vec2 aPos;
@@ -504,6 +504,9 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
  const MAX_CACHE=64;
 
  function bgUrl(layer){
+  if(typeof layer==='string'&&/^BG_[A-Z0-9_]+$/.test(layer)){
+   return 'assets/hd2d/backgrounds/'+layer+'.webp';
+  }
   const n=clamp(Math.trunc(Number(layer)||1),1,100);
   return 'assets/hd2d/backgrounds/BG_L'+String(n).padStart(3,'0')+'.webp';
  }
@@ -516,6 +519,15 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
   if(mirrorEntry?.mirrorPlayer||variant){
    const assetId=normalizePlayerAvatarId(heroId);
    return {assetId,meta:manifest?.players?.[assetId]||null,flipX:true,mirrorVariant:variant||'exact'};
+  }
+  if(side==='enemy'&&!manifest?.enemies?.[charId]){
+   if(manifest?.npcs?.[charId]){
+    return {assetId:charId,meta:manifest.npcs[charId],flipX:false,mirrorVariant:null};
+   }
+   const npc=getStoryNpcSprite(charId);
+   if(npc){
+    return {assetId:npc.fallbackPlayerId,meta:manifest?.players?.[npc.fallbackPlayerId]||null,flipX:true,mirrorVariant:null};
+   }
   }
   const meta=side==='hero'?manifest?.players?.[charId]:manifest?.enemies?.[charId];
   return {assetId:charId,meta:meta||null,flipX:false,mirrorVariant:null};
@@ -731,7 +743,7 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
   const c=cfg();
   const {w,h}=ensureCanvasSize();
   const sw=c.stageWidth,sh=c.stageHeight;
-  const fogArr=manifest?.fogColors?.[String(activeLayer)]||[0.72,0.74,0.82];
+  const fogArr=(typeof activeLayer==='string'&&manifest?.extraFogColors?.[activeLayer])||manifest?.fogColors?.[String(activeLayer)]||[0.72,0.74,0.82];
   const reduced=isReducedMotion();
 
   // --- Pass 1: Background + Shadows + Sprites into sceneFBO ---
@@ -1011,7 +1023,7 @@ export function createHd2dStageRenderer({canvas,manifest,animator,configOverride
   ready:mode!=='none',
   mode,
   setLayer(layer){
-   const next=clamp(Math.trunc(Number(layer)||1),1,100);
+   const next=typeof layer==='string'&&/^BG_[A-Z0-9_]+$/.test(layer)?layer:clamp(Math.trunc(Number(layer)||1),1,100);
    if(next!==activeLayer){activeLayer=next;getResource(bgUrl(activeLayer),false);}
    if(active)renderOnce();
   },

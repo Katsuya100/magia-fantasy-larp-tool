@@ -1,12 +1,12 @@
 import * as G from './dungeon-core.mjs?v=20261106.339';
 import {inkEnhancedAnalysis,MAGIC_INK_NAME} from './dungeon-ink.mjs?v=20261106.339';
-import {playCombatSequence,playBattleCeremony,effectCaption,effectDuration,ENEMY_FINISH_HIT_STOP_MS,attackHitAffinity,magicEffectTier,bossCeremonyTier,ceremonyDuration,treasureChestMarkup,combatPhaseDuration,fatalSide} from './dungeon-combat-fx.mjs?v=20270102.382';
-import {createBattleInputBuffer,canReplayBufferedBattleCommand} from './dungeon-battle-input.mjs?v=20270102.382';
-import {captureCombatFxEcho,disposeCombatEchoes} from './dungeon-combat-fx-echo.mjs?v=20270102.382';
+import {playCombatSequence,playBattleCeremony,effectCaption,effectDuration,ENEMY_FINISH_HIT_STOP_MS,attackHitAffinity,magicEffectTier,bossCeremonyTier,ceremonyDuration,treasureChestMarkup,combatPhaseDuration,fatalSide} from './dungeon-combat-fx.mjs?v=20270102.383';
+import {createBattleInputBuffer,canReplayBufferedBattleCommand} from './dungeon-battle-input.mjs?v=20270102.383';
+import {captureCombatFxEcho,disposeCombatEchoes} from './dungeon-combat-fx-echo.mjs?v=20270102.383';
 import {canDepartWithCircles,circleSummary,circleCardInfo,circleDetails,isRevealed,revealOnUse,newCapturedCircle,savePreanalysis,normalizeAnalysisResult,successfulDungeonAnalysis,failedDungeonAnalysis,circleEffectDetails} from './dungeon-magic-knowledge.mjs?v=20261106.339';
 import {prepareCircles,prepareItems,setSlot,pickedValues,needsEmptyCarryConfirmation,isFull,ensureItemInstances,saveCarrySlots,restoreCarrySlots,validCarrySlots} from './dungeon-loadout.mjs?v=20261106.339';
-import {spellGrid,itemGrid,alchemyItemGrid,circleChoices,itemChoices,circleEffectBadges,itemSymbol,itemEffectText,itemEffectIcons} from './dungeon-preparation-ui.mjs?v=20270102.382';
-import {alchemyAutoSelect,alchemyEntryError,alchemyCraftError,craftAlchemy} from './dungeon-alchemy.mjs?v=20270102.382';
+import {spellGrid,itemGrid,alchemyItemGrid,circleChoices,itemChoices,circleEffectBadges,itemSymbol,itemEffectText,itemEffectIcons} from './dungeon-preparation-ui.mjs?v=20270102.383';
+import {alchemyAutoSelect,alchemyEntryError,alchemyCraftError,craftAlchemy} from './dungeon-alchemy.mjs?v=20270102.383';
 import {circleListIndexes,itemListIndexes,collectionListIndexes,collectionRarityMarks} from './dungeon-list-view.mjs?v=20261106.339';
 import {relicSymbolSvg} from './dungeon-relic-symbols.mjs?v=20261106.339';
 import {newestCirclesFirst,nextCircleRegistration} from './dungeon-circle-order.mjs?v=20261106.339';
@@ -15,28 +15,30 @@ import {enemyForFight,layerForFight,shuffledLayerEnemyIds,isBonusLayer,bonusColl
 import {FIGHTS_PER_LAYER,isLayerBoss,encounterLabel,battleHeading,battleEncounter,clearedLayer,recordReturnedLayer,deepestReturnedLayer,recordReachedLayer,deepestReachedLayer,hasHundredFloorCrown,dungeonDepthBlend} from './dungeon-progress.mjs?v=20261106.339';
 import {upgradeCircle,savedUpgrade,combatSpell,upgradeStoneCost} from './dungeon-upgrades.mjs?v=20261106.339';
 import {openStore,allCircles,putCircle,deleteCircle,saveProfile,getProfile,readDungeonSnapshot,clearDungeonData,saveProfileWithCircles,saveHeirName} from './dungeon-store.mjs?v=20261106.339';
-import {initDungeonCloudSync} from './dungeon-cloud-sync.mjs?v=20270102.382';
+import {initDungeonCloudSync} from './dungeon-cloud-sync.mjs?v=20270102.383';
 import {verifyLocalSnapshot} from './dungeon-cloud-integrity.mjs?v=20261106.339';
 import {createDungeonPhotoManager} from './dungeon-photo-manager.mjs?v=20261106.339';
 import {clearLegacyThumbnailCache} from './dungeon-legacy-cache.mjs?v=20261106.339';
-import {RETURN_XP_DURATION_MS,returnXpFrame} from './dungeon-return-fx.mjs?v=20270102.382';
+import {RETURN_XP_DURATION_MS,returnXpFrame} from './dungeon-return-fx.mjs?v=20270102.383';
 import {ADVENTURER_RANKS,highestRankLayer,rankTitle,rankBadgeName,unlockedStartLayers,allowedStartLayer,recordRankCombat,rankBadgeDrop,pendingRankBadgeNames,acquireAdventurerRank} from './dungeon-ranks.mjs?v=20261106.339';
-import {statusBadges} from './dungeon-status-ui.mjs?v=20270102.382';
+import {statusBadges} from './dungeon-status-ui.mjs?v=20270102.383';
 import {supportPromptForReturn} from './dungeon-support.mjs?v=20261106.339';
 import {adventurerShareData,adventurerShareText,adventurerXUrl,paintAdventurerCard,DUNGEON_SHARE_URL} from './dungeon-share.mjs?v=20261106.339';
 import {initCircleTutorial} from './dungeon-tutorial.mjs?v=20261106.339';
 import {initMagicStoneTutorial,shouldShowMagicStoneTutorial} from './dungeon-magic-stone-tutorial.mjs?v=20261106.339';
+import {STORY_STAGES,STORY_NPCS,STORY_SCRIPTS,createInitialStoryState,isTutorialStoryActive,shouldStartTutorialStory,remainingCirclesGuideLine,createMasterBattleUnit} from './dungeon-story-data.mjs?v=20270102.383';
+import {initStoryController} from './dungeon-story.mjs?v=20270102.383';
 import {selectCardCircle} from './dungeon-card-art.mjs?v=20261106.339';
-import {renderBattleCards,battleSpellUnavailableReason,createBattleToastController} from './dungeon-battle-cards.mjs?v=20270102.382';
+import {renderBattleCards,battleSpellUnavailableReason,createBattleToastController} from './dungeon-battle-cards.mjs?v=20270102.383';
 import {playCircleReveal,playCircleUpgrade,CIRCLE_RITUAL_DURATION_MS} from './dungeon-circle-ritual.mjs?v=20261106.339';
 import {createSuccessorProfile,legacyContents,reclaimLegacies,markCircleCreator,circleRelicHistory,circleLegacyLevelSources,totalLegacyLevel} from './dungeon-permadeath.mjs?v=20261106.339';
 import {isDungeonNameBlocked} from './dungeon-name-filter.mjs?v=20261106.339';
-import {initCircleDrawing,withDrawnPowerFloor} from './dungeon-circle-draw.mjs?v=20270102.382';
-import {initCircleSynthesizer,synthesizedPower} from './dungeon-circle-synthesize.mjs?v=20270102.382';
+import {initCircleDrawing,withDrawnPowerFloor} from './dungeon-circle-draw.mjs?v=20270102.383';
+import {initCircleSynthesizer,synthesizedPower} from './dungeon-circle-synthesize.mjs?v=20270102.383';
 import {showUiOverlay,hideUiOverlay,showDungeonDialog,closeDungeonDialog,installDungeonDialogCancelTransitions} from './dungeon-ui-transitions.mjs?v=20261106.339';
-import {PLAYER_AVATARS,DEFAULT_PLAYER_AVATAR_ID,normalizePlayerAvatarId,getHd2dConfig} from './dungeon-hd2d-config.mjs?v=20270102.382';
-import {createHd2dAnimator} from './dungeon-hd2d-animator.mjs?v=20270102.382';
-import {createHd2dStageRenderer} from './dungeon-hd2d-renderer.mjs?v=20270102.382';
+import {PLAYER_AVATARS,DEFAULT_PLAYER_AVATAR_ID,normalizePlayerAvatarId,getHd2dConfig} from './dungeon-hd2d-config.mjs?v=20270102.383';
+import {createHd2dAnimator} from './dungeon-hd2d-animator.mjs?v=20270102.383';
+import {createHd2dStageRenderer} from './dungeon-hd2d-renderer.mjs?v=20270102.383';
 let cloudSyncController,drawingEditor,synthesizer,hd2dManifest=null,hd2dAnimator=null,hd2dStage=null;
 const $=id=>document.getElementById(id), esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let db,profile,circles=[],masters={},slots=[],carry=[],stream=null,repairStream=null,repairCameraEpoch=0,activeAnalysis=null,picker=null,selectedStartLayer=null;
@@ -112,8 +114,8 @@ const battleInput=createBattleInputBuffer();
 let loadoutSaveQueue=Promise.resolve(),loadoutSaveRevision=0;
 let photoAnalysisEpoch=0,lastCaptureRegistration=0,cameraReturnScroll=null,pendingCircleAction=null,upgradeRitualEpoch=0,cameraAfterTutorial=false;
 let creationInkCount=0,pendingCreationMode=null,circleChoiceRequired=false;
-let returnFlow=null,returnAnimationToken=0,tutorial=null,magicStoneTutorial=null,battleToast=null;
-const isFirstCircleChoice=()=>!profile.initialCircleChoiceDone&&!profile.tutorialDone&&!circles.length&&!profile.attempts&&!profile.run;
+let returnFlow=null,returnAnimationToken=0,tutorial=null,magicStoneTutorial=null,battleToast=null,storyController=null,storyRunning=false;
+const isFirstCircleChoice=()=>!profile.initialCircleChoiceDone&&!profile.tutorialDone&&!profile.tutorialStoryDone&&!profile.tutorialStory&&!circles.length&&!profile.attempts&&!profile.run;
 const isIdentityLocked=(p=profile)=>Boolean(p?.permadeath&&p?.name&&!p?.awaitingHeir);
 async function exclusive(fn){if(busyAction)return;busyAction=true;try{return await fn();}finally{busyAction=false;}}
 async function battleAction(kind,index){
@@ -147,8 +149,15 @@ function note(message){
   if(!dialog.open)showDungeonDialog(dialog);
  }
 }
+let profileSaveQueue=Promise.resolve();
 async function persist(){
- try{await loadoutSaveQueue;await saveProfile(db,profile);}
+ const task=async()=>{
+  await loadoutSaveQueue;
+  await saveProfile(db,profile);
+ };
+ const run=profileSaveQueue.then(task,task);
+ profileSaveQueue=run.catch(()=>{});
+ try{await run;}
  catch(error){note('セーブの保存に失敗しました：'+String(error?.message||error));throw error;}
 }
 // Registered photo bytes are immutable. Analysis/reveal changes live only in
@@ -309,6 +318,8 @@ export async function refreshDungeonViewFromBackup(){
  battleToast?.hide({immediate:true});
  circleImages.releaseAll();
  failedPhotoIds.clear();
+ storyController?.reset?.();
+ storyRunning=false;
  // A restored account must not inherit old confirmations or picker choices.
  pendingCircleAction=null;
  picker=null;
@@ -321,6 +332,7 @@ export async function refreshDungeonViewFromBackup(){
  await refreshRepairStatus();
  if(profile.awaitingHeir)openNameDialog(true);
  else if(!profile.name)openInitialSetup();
+ else if(shouldStartTutorialStory(profile,circles))void resumeTutorialStory();
 }
 async function load(){
  $('startupMask').focus();
@@ -375,6 +387,7 @@ async function load(){
  if(profile.run?.stage==='checkpoint'&&profile.run.creatorCongratulationsPending)showCreatorCongratulations();
  if(profile.awaitingHeir)openNameDialog(true);
  else if(!profile.name)openInitialSetup();
+ else if(shouldStartTutorialStory(profile,circles))void resumeTutorialStory();
  else if(isFirstCircleChoice())showFirstCircleChoice();
 }
 const dungeonScenes=new Set(['prepare','library','battle','checkpoint','analyzing','result','returnShowcase']);
@@ -520,7 +533,7 @@ function layerCandidateIdles(layer){
  return targets;
 }
 function nextEnemyPreloadTargets(run){
- if(!run)return [];
+ if(!run||run.isTutorialBattle)return [];
  const layer=layerForFight(run.floor);
  const nextFight=run.floor+1;
  const nextLayer=layerForFight(nextFight);
@@ -539,16 +552,16 @@ function nextEnemyPreloadTargets(run){
 }
 function syncHd2dStage(run){
  if(!hd2dStage||!run)return;
- const layer=layerForFight(run.floor);
+ const stageBg=run.isTutorialBattle?'BG_MAGIC_ACADEMY_TRAINING':layerForFight(run.floor);
  const avatarId=normalizePlayerAvatarId(profile?.avatarId);
  const enemyId=run.enemy?.id||'foe_l001_1';
- hd2dStage.setLayer(layer);
+ hd2dStage.setLayer(stageBg);
  hd2dStage.setHero(avatarId);
  if(run.hero?.hp>0&&!playingEffects&&hd2dAnimator?.snapshot('hero')?.mode==='defeat'){
   hd2dStage.resetHero();
  }
  hd2dStage.setEnemy(enemyId);
- hd2dStage.preloadBattle(layer,avatarId,enemyId,nextEnemyPreloadTargets(run));
+ hd2dStage.preloadBattle(stageBg,avatarId,enemyId,nextEnemyPreloadTargets(run));
  syncHd2dStatusPosition('hero');
  syncHd2dStatusPosition('enemy');
 }
@@ -624,7 +637,8 @@ function render(){
   const circleIndexes=circleListIndexes(circles,{
    role:listView.libraryRole,attribute:listView.libraryAttribute,sort:listView.librarySort,slots
   });
-  $('libraryCards').innerHTML=circleIndexes.map(i=>circles[i]).map(c=>'<article class="card" data-circle-id="'+esc(c.id)+'" data-favorite="'+(profile.favoriteCircleId===c.id)+'" data-attribute="'+esc(c.analysis?.attribute||'unknown')+'"><span class="circle-photo-face"><img alt="魔法陣" loading="lazy" decoding="async" data-circle-photo-id="'+esc(c.id)+'" role="button" tabindex="0" aria-label="長押しでお気に入りを切り替え" aria-pressed="'+(profile.favoriteCircleId===c.id)+'"></span>'+circleEffectBadges(c,masters.buffs,esc,G.mpCost)+'<div class="card-actions"><button type="button" class="subtle magic-expand" data-circle-detail="'+esc(c.id)+'">詳細</button><button type="button" class="subtle" data-remove="'+esc(c.id)+'" '+(profile.run?'disabled':'')+'>削除</button><button type="button" class="subtle upgrade-action" data-upgrade="'+esc(c.id)+'" '+(profile.run||!isRevealed(c)||profile.magicStones<upgradeStoneCost(c.upgradeLevel??0)?'disabled':'')+'>✦ 魔導石で強化</button></div></article>').join('')||'<p class="collection-empty">'+(circles.length?'条件に合う魔法陣はありません。':'魔導書はまだ白紙。')+'</p>';
+  const lockRemove=Boolean(profile.run)||isTutorialStoryActive(profile);
+  $('libraryCards').innerHTML=circleIndexes.map(i=>circles[i]).map(c=>'<article class="card" data-circle-id="'+esc(c.id)+'" data-favorite="'+(profile.favoriteCircleId===c.id)+'" data-attribute="'+esc(c.analysis?.attribute||'unknown')+'"><span class="circle-photo-face"><img alt="魔法陣" loading="lazy" decoding="async" data-circle-photo-id="'+esc(c.id)+'" role="button" tabindex="0" aria-label="長押しでお気に入りを切り替え" aria-pressed="'+(profile.favoriteCircleId===c.id)+'"></span>'+circleEffectBadges(c,masters.buffs,esc,G.mpCost)+'<div class="card-actions"><button type="button" class="subtle magic-expand" data-circle-detail="'+esc(c.id)+'">詳細</button><button type="button" class="subtle" data-remove="'+esc(c.id)+'" '+(lockRemove?'disabled':'')+'>削除</button><button type="button" class="subtle upgrade-action" data-upgrade="'+esc(c.id)+'" '+(profile.run||!isRevealed(c)||profile.magicStones<upgradeStoneCost(c.upgradeLevel??0)?'disabled':'')+'>✦ 魔導石で強化</button></div></article>').join('')||'<p class="collection-empty">'+(circles.length?'条件に合う魔法陣はありません。':'魔導書はまだ白紙。')+'</p>';
  $('slotCards').innerHTML=spellGrid(slots,circles,imageUrl,esc,!profile.run,masters.buffs,G.mpCost);
  const unlocked=profile.returns>0||profile.inventory.length>0,limit=G.capacity(profile.level);
  $('gearCards').innerHTML=itemGrid(carry,profile.inventory,limit,unlocked,itemName,esc,!profile.run);
@@ -640,7 +654,193 @@ function render(){
   const startLayer=allowedStartLayer(profile,selectedStartLayer);
   hd2dStage?.preloadBattle(startLayer,normalizePlayerAvatarId(profile?.avatarId),null,layerCandidateIdles(startLayer));
  }
+ syncStoryUiRestrictions();
  refreshCirclePhotos();
+}
+function syncStoryUiRestrictions(){
+ const active=isTutorialStoryActive(profile);
+ const stage=active?profile.tutorialStory?.stage:null;
+ const forcedSynth=stage===STORY_STAGES.FORCED_SYNTH;
+ const createRemaining=stage===STORY_STAGES.CREATE_REMAINING;
+ const lockTabs=forcedSynth||createRemaining;
+ for(const id of ['tab-prepare','tab-collection','tab-home']){
+  const el=$(id);
+  if(el)el.disabled=lockTabs;
+ }
+ if($('tab-library'))$('tab-library').disabled=false;
+ if($('circleFirstChoiceDraw'))$('circleFirstChoiceDraw').disabled=forcedSynth;
+ if($('circleFirstChoicePhoto'))$('circleFirstChoicePhoto').disabled=forcedSynth;
+ if($('circleFirstChoiceSynthesize'))$('circleFirstChoiceSynthesize').disabled=false;
+ if($('openCircleCreate'))$('openCircleCreate').disabled=false;
+ if(active&&$('deleteSaveData'))$('deleteSaveData').disabled=true;
+}
+function showRemainingCirclesGuide(){
+ if(!isTutorialStoryActive(profile)||profile.tutorialStory.stage!==STORY_STAGES.CREATE_REMAINING)return;
+ storyController?.showGuide(remainingCirclesGuideLine(Math.min(3,circles.length)));
+}
+function showForcedSynthesizeGuide(){
+ if(!isTutorialStoryActive(profile)||profile.tutorialStory.stage!==STORY_STAGES.FORCED_SYNTH)return;
+ openCircleChoice(true);
+ syncStoryUiRestrictions();
+ storyController?.showGuide(STORY_SCRIPTS.guideForcedSynthesizeOpen,{
+  host:$('circleFirstChoiceDialog'),
+  targetId:'circleFirstChoiceSynthesize',
+  finger:true
+ });
+}
+async function resumeTutorialStory(){
+ if(storyRunning||!shouldStartTutorialStory(profile,circles))return;
+ storyRunning=true;
+ try{
+  if(!profile.tutorialStory){
+   profile.tutorialStory=createInitialStoryState();
+   await persist();
+  }
+  const st=profile.tutorialStory;
+  if(st.stage===STORY_STAGES.INTRO){
+   await storyController.playModal(STORY_SCRIPTS.opening);
+   st.stage=STORY_STAGES.FORCED_SYNTH;
+   st.createdCount=circles.length;
+   await persist();
+  }
+  if(st.stage===STORY_STAGES.FORCED_SYNTH){
+   if(circles.length>=1){
+    st.stage=circles.length>=3?STORY_STAGES.PRE_BATTLE:STORY_STAGES.CREATE_REMAINING;
+    st.createdCount=Math.min(3,circles.length);
+    await persist();
+   }else{
+    render();
+    show('library');
+    showForcedSynthesizeGuide();
+    return;
+   }
+  }
+  if(st.stage===STORY_STAGES.CREATE_REMAINING){
+   if(circles.length>=3){
+    st.stage=STORY_STAGES.PRE_BATTLE;
+    st.createdCount=3;
+    await persist();
+   }else{
+    st.createdCount=circles.length;
+    render();
+    show('library');
+    showRemainingCirclesGuide();
+    return;
+   }
+  }
+  if(st.stage===STORY_STAGES.PRE_BATTLE){
+   await startMasterExamBattle();
+   return;
+  }
+  if(st.stage===STORY_STAGES.BATTLE){
+   if(profile.run?.isTutorialBattle){
+    renderRun();
+    show('battle');
+    if(profile.run.stage==='tutorial-retry')await handleTutorialBattleRetry();
+    return;
+   }
+   await startMasterExamBattle();
+   return;
+  }
+  if(st.stage===STORY_STAGES.VICTORY){
+   await finishTutorialStory();
+  }
+ }catch(error){
+  note('チュートリアル進行の保存に失敗しました：'+String(error?.message||error));
+ }finally{
+  storyRunning=false;
+  syncStoryUiRestrictions();
+ }
+}
+async function handleTutorialCircleCreated(){
+ if(!isTutorialStoryActive(profile))return;
+ const st=profile.tutorialStory;
+ const count=circles.length;
+ if(st.stage===STORY_STAGES.FORCED_SYNTH){
+  st.stage=count>=3?STORY_STAGES.PRE_BATTLE:STORY_STAGES.CREATE_REMAINING;
+  st.createdCount=Math.min(3,count);
+  await persist();
+  render();
+  await storyController.playOverlay(STORY_SCRIPTS.afterFirstCircle);
+  if(st.stage===STORY_STAGES.PRE_BATTLE){await startMasterExamBattle();return;}
+  showRemainingCirclesGuide();
+  return;
+ }
+ if(st.stage===STORY_STAGES.CREATE_REMAINING){
+  st.createdCount=Math.min(3,count);
+  if(count>=3){
+   st.stage=STORY_STAGES.PRE_BATTLE;
+   await persist();
+   storyController.clearGuide();
+   await startMasterExamBattle();
+   return;
+  }
+  await persist();
+  render();
+  await storyController.playOverlay(STORY_SCRIPTS.afterSecondCircle);
+  showRemainingCirclesGuide();
+ }
+}
+function pickTutorialExamCircleIds(){
+ const flameAttack=circles.find(c=>c.analysis?.attribute==='flame'&&c.analysis?.role==='attack');
+ const ordered=flameAttack?[flameAttack,...circles.filter(c=>c.id!==flameAttack.id)]:[...circles];
+ return Array.from({length:num('spell_slots')},(_,i)=>ordered[i]?.id??null);
+}
+async function startMasterExamBattle(){
+ storyController?.clearGuide();
+ await storyController.playModal(STORY_SCRIPTS.beforeBattle);
+ const examSlots=pickTutorialExamCircleIds();
+ slots=prepareCircles(examSlots,circles.map(c=>c.id),num('spell_slots'));
+ profile.slots=[...slots];
+ const hero=G.makeUnit(profile.base,profile.level,{},slots.map(id=>id?combatSpell(circles.find(c=>c.id===id)):null),'player');
+ const master=createMasterBattleUnit(hero,G);
+ profile.tutorialStory.stage=STORY_STAGES.BATTLE;
+ profile.run={
+  isTutorialBattle:true,
+  floor:1,
+  slotIds:[...slots],
+  hero,
+  enemy:master,
+  enemyName:STORY_NPCS.master.name,
+  carry:[],
+  loot:[],
+  xp:0,
+  log:['最終試験：師匠が現れた'],
+  encounterLogStart:0,
+  stage:'battle',
+  battleTurns:0
+ };
+ await persist();
+ renderRun();
+ $('enemyCombatant').dataset.defeated='true';
+ hd2dStage?.setEnemyDefeated(true);
+ show('battle');
+ scrollToDungeonTabs();
+ await ceremony('encounter','FINAL EXAM',STORY_NPCS.master.name+' が立ちはだかった');
+ await storyController.playOverlay(STORY_SCRIPTS.battleStartHint);
+}
+async function handleTutorialBattleRetry(){
+ const run=profile?.run;
+ if(!run?.isTutorialBattle)return;
+ await storyController.playOverlay(STORY_SCRIPTS.battleRetry);
+ if(profile?.run!==run||!run.isTutorialBattle)return;
+ run.hero.hp=run.hero.stats.hp;run.hero.mp=run.hero.maxMp;run.hero.statuses=[];run.hero.cooldowns=run.hero.cooldowns.map(()=>0);
+ run.enemy.hp=run.enemy.stats.hp;run.enemy.mp=run.enemy.maxMp;run.enemy.statuses=[];run.enemy.cooldowns=run.enemy.cooldowns.map(()=>0);
+ run.stage='battle';run.battleTurns=0;run.log.push('最終試験：もう一度師匠に挑む！');
+ hd2dStage?.resetHero();
+ await persist();renderRun();
+}
+async function finishTutorialStory(){
+ storyController?.clearGuide();
+ await storyController.playModal(STORY_SCRIPTS.victory);
+ profile.run=null;
+ profile.tutorialStory=null;
+ profile.tutorialStoryDone=true;
+ profile.initialCircleChoiceDone=true;
+ selectedStartLayer=null;
+ await persist();
+ render();
+ show('prepare');
 }
 function rewardLedgerMarkup(run){
  return '<div class="battle-stat" data-kind="xp">'
@@ -663,10 +863,10 @@ function renderRun(){
  const run=profile.run;if(!run)return;
  updateDungeonPanelBackground(run.floor);
  const enemy=run.enemy,hero=run.hero;
- $('floorLabel').textContent=battleHeading(run.floor);
- $('battleEncounterLabel').textContent=battleEncounter(run.floor);
+ $('floorLabel').textContent=run.isTutorialBattle?'最終試験':battleHeading(run.floor);
+ $('battleEncounterLabel').textContent=run.isTutorialBattle?'師匠との手合わせ':battleEncounter(run.floor);
  $('enemyName').textContent=run.enemyName;
- $('enemyLevel').textContent='Lv.'+enemy.level;
+ $('enemyLevel').textContent=run.isTutorialBattle?'師匠':'Lv.'+enemy.level;
  renderHeroName(hero);
  $('enemyStats').innerHTML=rowUnit(enemy);
  $('enemyCombatant').dataset.hpZero=enemy.hp<=0?'true':'false';
@@ -727,8 +927,12 @@ function renderBattleActions(){
 function refreshBattleRecord(visibleLog=null){
  const run=profile.run;if(!run)return;
  const hero=run.hero;
- $('battleInfo').innerHTML=rewardLedgerMarkup(run)
-  +(hero.reviveArmed?'<div class="battle-revival">🪽 生命の紅石 · 復活待機中</div>':hero.reviveUsed?'<div class="battle-revival">🪽 生命の紅石 · 発動済み</div>':'');
+ if(run.isTutorialBattle){
+  $('battleInfo').innerHTML='<div class="battle-stat" data-kind="xp"><span class="battle-stat-label"><span aria-hidden="true">✦</span> 最終試験</span><strong class="battle-stat-value">模擬戦</strong><small>敗北してもペナルティなし</small></div>';
+ }else{
+  $('battleInfo').innerHTML=rewardLedgerMarkup(run)
+   +(hero.reviveArmed?'<div class="battle-revival">🪽 生命の紅石 · 復活待機中</div>':hero.reviveUsed?'<div class="battle-revival">🪽 生命の紅石 · 発動済み</div>':'');
+ }
  const start=Number.isSafeInteger(run.encounterLogStart)&&run.encounterLogStart>=0
   ?run.encounterLogStart:Math.max(0,run.log.findLastIndex(line=>String(line).includes('が現れた')));
  $('battleLog').innerHTML=(visibleLog||run.log).slice(start).slice(-15).map(x=>'<p>'+esc(roleText(x))+'</p>').join('');
@@ -885,7 +1089,7 @@ async function ceremony(event,title,detail='',drops=0){
  const stage=$('battleCeremony');
  const entering=event==='encounter';
  const run=profile.run;
- const tier=(entering||event==='enemy-death')?bossCeremonyTier(run?.floor):'none';
+ const tier=!run?.isTutorialBattle&&(entering||event==='enemy-death')?bossCeremonyTier(run?.floor):'none';
  const layer=Math.ceil((run?.floor||0)/5);
  const arena=$('battleArena');
  if(tier!=='none')randomizeCombatShake(arena);
@@ -1047,7 +1251,7 @@ async function takeTurn(index){
  const beforeTurn={...run,hero:structuredClone(run.hero),enemy:structuredClone(run.enemy),log:[...run.log]};
  const steps=[];try{run.log.push(...G.round(run.hero,run.enemy,index,enemyChoice(run.enemy),masters.buffs,Math.random,step=>steps.push(step)));run.battleTurns=(Number.isSafeInteger(run.battleTurns)?run.battleTurns:0)+1;}catch(e){note(e.message);return;}
  let dropCount=0,firstHundredClear=false;
- if(run.hero.hp>0&&run.enemy.hp<=0){const bossEnemyId=isLayerBoss(run.floor)?run.enemy.id:null;
+ if(!run.isTutorialBattle&&run.hero.hp>0&&run.enemy.hp<=0){const bossEnemyId=isLayerBoss(run.floor)?run.enemy.id:null;
    firstHundredClear=bossEnemyId==='boss_l100'&&!hasHundredFloorCrown(profile);
   const favoredCollectionIds=masters.enemies.find(enemy=>enemy.id===run.enemy.id)?.favored_collection_ids?.split('|')||[];
   const rewards=G.drops(masters.items,masters.collections,run.enemy.level,Math.random,{layer:layerForFight(run.floor),playerLevel:run.hero.level,
@@ -1065,6 +1269,9 @@ async function takeTurn(index){
    run.xp=G.normalizeXp(run.xp+G.fightExperience(run.enemy.level,run.hero.level,layerForFight(run.floor),(run.floor-1)%FIGHTS_PER_LAYER+1));
    run.log.push(dropCount?'撃破！ '+dropCount+'個を入手（未確定）':'撃破！ 今回の戦利品はなし');
  }
+ if(run.isTutorialBattle&&run.hero.hp>0&&run.enemy.hp<=0){
+  run.log.push('師匠との模擬戦に勝利した！');
+ }
  renderBattleActions();
  refreshBattleRecord(run.log.slice(0,turnLogStart));
  if(circle?.analysis&&!isRevealed(circle)){
@@ -1073,13 +1280,30 @@ async function takeTurn(index){
  // Fatal combat is already resolved: commit the successor before showing
  // a death animation that the player could navigate away from.
  let successor=null;
- if(run.hero.hp<=0&&profile.permadeath){
+ if(!run.isTutorialBattle&&run.hero.hp<=0&&profile.permadeath){
   successor=createSuccessorProfile(profile,run,circles,G.startingBase());
   try{await loadoutSaveQueue;await saveProfile(db,successor);}
   catch(error){profile.run=beforeTurn;renderRun();note('後継者への引き継ぎ保存に失敗しました：'+String(error?.message||error));throw error;}
  }
  await animateBattle(steps,{logPrefix:run.log.slice(0,turnLogStart),
   initialMp:{hero:beforeTurn.hero.mp,enemy:beforeTurn.enemy.mp}});
+if(run.isTutorialBattle){
+ if(run.hero.hp<=0){
+  run.stage='tutorial-retry';
+  await persist();
+  queueMicrotask(()=>{void handleTutorialBattleRetry().catch(error=>note('再挑戦の準備に失敗しました：'+String(error?.message||error)));});
+  return;
+ }
+ if(run.enemy.hp<=0){
+  run.stage='tutorial-victory';
+  profile.tutorialStory={...(profile.tutorialStory||createInitialStoryState()),stage:STORY_STAGES.VICTORY};
+  await persist();
+  queueMicrotask(()=>{void finishTutorialStory().catch(error=>note('最終試験の完了処理に失敗しました：'+String(error?.message||error)));});
+  return;
+ }
+ try{await persist();}finally{renderRun();}
+ return;
+}
 if(run.hero.hp<=0){
   if(successor){
    const lost=successor.legacies.at(-1);
@@ -1533,9 +1757,12 @@ async function parseDungeonMagic(circle,valid,request){
 }
 async function analyzeCapturedCircle(circle,inkCount=0){
  // Show the full analysis screen. Capture returns to its dialog on cancellation.
+ const forcedFirst=isTutorialStoryActive(profile)&&profile.tutorialStory?.stage===STORY_STAGES.FORCED_SYNTH;
+ storyController?.clearGuide?.();
  const request={id:circle.id,type:'capture',epoch:photoAnalysisEpoch,origin:circle.origin};
  activeAnalysis=request;
  rememberCameraScroll();
+ if(forcedFirst&&$('cancelAnalyze'))$('cancelAnalyze').hidden=true;
  show('analyzing');
  resetAnalysisProgress();
  note('');
@@ -1545,25 +1772,34 @@ async function analyzeCapturedCircle(circle,inkCount=0){
   if(!valid())return;
   const reduced=result.failed?result.analysis:circle.origin==='synthesized'?{...result.analysis,power:synthesizedPower(result.analysis.power)}:successfulDungeonAnalysis(result.analysis);
   if(!Number.isSafeInteger(inkCount)||inkCount<0||inkCount>5||inkCount>profile.magicInk)throw Error('魔導墨が不足しています。');
-  const enhanced=inkCount?inkEnhancedAnalysis(reduced,inkCount):reduced;
+  const enhanced=forcedFirst?{attribute:'flame',role:'attack',power:Math.max(300,Number(reduced.power)||300)}:(inkCount?inkEnhancedAnalysis(reduced,inkCount):reduced);
   const analyzed={...savePreanalysis(circle,enhanced),...(circle.origin==='synthesized'?{powerScaleVersion:2}:{}),...(inkCount?{creationInk:inkCount,basePower:enhanced.power}:{})};
   // The new circle and ink cost share a single integrity-checked transaction.
-  if(inkCount){
+  // Serialize with queued profile saves so concurrent transactions never race on saveRevision.
+  const writeCircle=async()=>{
    await loadoutSaveQueue;
    if(!valid())return;
-   const nextProfile={...profile,magicInk:profile.magicInk-inkCount};
-   await saveProfileWithCircles(db,nextProfile,[analyzed]);
-   profile=nextProfile;
-  }else await putCircle(db,analyzed);
+   if(inkCount){
+    const nextProfile={...profile,magicInk:profile.magicInk-inkCount};
+    await saveProfileWithCircles(db,nextProfile,[analyzed]);
+    profile=nextProfile;
+   }else await putCircle(db,analyzed);
+  };
+  const writeRun=profileSaveQueue.then(writeCircle,writeCircle);
+  profileSaveQueue=writeRun.catch(()=>{});
+  await writeRun;
   if(!valid())return;
   circles=newestCirclesFirst([...circles,analyzed]);
   if(circle.origin!=='drawn'&&circle.origin!=='synthesized')stopCamera();
   creationInkCount=0;
   activeAnalysis=null;
+  if($('cancelAnalyze'))$('cancelAnalyze').hidden=false;
   show('library');
   returnToCameraScroll();
-  await revealOriginal(analyzed,result.failed);
+  if(forcedFirst)await revealOriginal(analyzed,false);else await revealOriginal(analyzed,result.failed);
+  if(isTutorialStoryActive(profile))queueMicrotask(()=>{void handleTutorialCircleCreated().catch(error=>note('チュートリアル進行に失敗しました：'+String(error?.message||error)));});
  }catch(e){
+  if($('cancelAnalyze'))$('cancelAnalyze').hidden=false;
   if(!valid())return;
   activeAnalysis=null;
   show('library');
@@ -1689,7 +1925,12 @@ function closeCamera(){
  stopCamera();
 }
 function returnToCircleChoice(){
- if(!profile.run&&!activeAnalysis)openCircleChoice(false);
+ if(profile.run||activeAnalysis)return;
+ if(isTutorialStoryActive(profile)&&profile.tutorialStory.stage===STORY_STAGES.FORCED_SYNTH){
+  showForcedSynthesizeGuide();
+  return;
+ }
+ openCircleChoice(false);
 }
 function dismissCamera(){
  const wasOpen=$('circleCameraDialog').open;
@@ -2043,6 +2284,8 @@ async function eraseSaveData(){
   await cloudSyncController?.disconnect?.();
   await clearDungeonData(db);
   await clearLegacyThumbnailCache();
+  storyController?.reset?.();
+  storyRunning=false;
   battleToast?.hide({immediate:true});
   stopCamera();
   circleImages.releaseAll();
@@ -2221,6 +2464,17 @@ function beginCircleCreation(mode,count=0){
 }
 function requestCircleCreation(){
  if(profile.run||activeAnalysis)return;
+ if(isTutorialStoryActive(profile)){
+  if(profile.tutorialStory.stage===STORY_STAGES.FORCED_SYNTH){
+   showForcedSynthesizeGuide();
+   return;
+  }
+  storyController?.clearGuide();
+  creationInkCount=0;
+  openCircleChoice(false);
+  syncStoryUiRestrictions();
+  return;
+ }
  if(!(profile.magicInk>0)){
   creationInkCount=0;
   openCircleChoice(false);
@@ -2268,8 +2522,23 @@ function wire(){
  });
  synthesizer=initCircleSynthesizer(document,{
   onSave:saveSynthesizedCircle,
-  onClose:returnToCircleChoice
+  onPresent:({locked})=>{
+   if(!isTutorialStoryActive(profile))return;
+   const st=profile.tutorialStory;
+   if(st.stage===STORY_STAGES.FORCED_SYNTH&&locked){
+    storyController.showGuide(STORY_SCRIPTS.guideForcedSynthesizeConfirm,{host:$('circleSynthesizeDialog'),targetId:'circleSynthesizeConfirm',finger:true});
+   }else if(st.stage===STORY_STAGES.CREATE_REMAINING&&!st.guidedModes?.synthesize){
+    st.guidedModes={...(st.guidedModes||{}),synthesize:true};
+    void persist().catch(error=>note('案内の記録に失敗しました：'+error.message));
+    storyController.showGuide(STORY_SCRIPTS.explainSynthFreeFirst,{host:$('circleSynthesizeDialog')});
+   }
+  },
+  onClose:()=>{
+   if(isTutorialStoryActive(profile)&&!activeAnalysis)storyController.clearGuide();
+   returnToCircleChoice();
+  }
  });
+ storyController=initStoryController(document,{getProfile:()=>profile});
  window.addEventListener('message',onAnalysisMessage);
  document.addEventListener('error',onCirclePhotoError,true);
  document.addEventListener('load',onCirclePhotoLoad,true);
@@ -2286,6 +2555,41 @@ function wire(){
  for(const [id,mode] of [['circleFirstChoiceDraw','draw'],['circleFirstChoicePhoto','photo'],['circleFirstChoiceSynthesize','synthesize']]){
   $(id).addEventListener('click',async()=>{
    if(!$('circleFirstChoiceDialog').open)return;
+   if(isTutorialStoryActive(profile)){
+    const st=profile.tutorialStory;
+    st.guidedModes??={};
+    if(st.stage===STORY_STAGES.FORCED_SYNTH){
+     if(mode!=='synthesize')return;
+     storyController?.clearGuide();
+     closeDungeonDialog($('circleFirstChoiceDialog'));
+     show('library');
+     creationInkCount=0;
+     closeCamera();
+     synthesizer.openForced({attribute:'flame',role:'attack',locked:true});
+     return;
+    }
+    if(st.stage===STORY_STAGES.CREATE_REMAINING){
+     storyController?.clearGuide();
+     closeDungeonDialog($('circleFirstChoiceDialog'));
+     show('library');
+     if(mode==='draw'&&!st.guidedModes.draw){
+      await storyController.playOverlay(STORY_SCRIPTS.explainDrawFirst);
+      st.guidedModes.draw=true;
+      try{await persist();}catch(error){note('案内の記録に失敗しました：'+error.message);}
+      beginCircleCreation('draw',creationInkCount);
+      return;
+     }
+     if(mode==='photo'&&!st.guidedModes.photo){
+      await storyController.playOverlay(STORY_SCRIPTS.explainPhotoFirst);
+      st.guidedModes.photo=true;
+      try{await persist();}catch(error){note('案内の記録に失敗しました：'+error.message);}
+      beginCircleCreation('photo',creationInkCount);
+      return;
+     }
+     beginCircleCreation(mode,creationInkCount);
+     return;
+    }
+   }
    $('circleFirstChoiceDraw').disabled=true;$('circleFirstChoicePhoto').disabled=true;$('circleFirstChoiceSynthesize').disabled=true;
    try{
     if(circleChoiceRequired){
@@ -2306,10 +2610,14 @@ function wire(){
  $('closeCircleFirstChoice').addEventListener('click',()=>{
   creationInkCount=0;
   closeDungeonDialog($('circleFirstChoiceDialog'));
+  if(isTutorialStoryActive(profile)&&profile.tutorialStory.stage===STORY_STAGES.CREATE_REMAINING)showRemainingCirclesGuide();
  });
  $('circleFirstChoiceDialog').addEventListener('cancel',event=>{
   if(circleChoiceRequired)event.preventDefault();
-  else creationInkCount=0;
+  else{
+   creationInkCount=0;
+   if(isTutorialStoryActive(profile)&&profile.tutorialStory.stage===STORY_STAGES.CREATE_REMAINING)showRemainingCirclesGuide();
+  }
  });
   $('cancelMagicInk').addEventListener('click',()=>{pendingCreationMode=null;creationInkCount=0;closeDungeonDialog($('magicInkDialog'));});
   $('confirmMagicInk').addEventListener('click',()=>{
@@ -2395,7 +2703,12 @@ function wire(){
    button.disabled=true;
    $('nameError').textContent='保存中…';
    let saved=false;
+   let releaseProfileSave;
+   const prevSave=profileSaveQueue;
+   profileSaveQueue=new Promise(resolve=>{releaseProfileSave=resolve;});
    try{
+    await prevSave;
+    await loadoutSaveQueue;
     let next;
     const selectedAvatar=normalizePlayerAvatarId($('playerAvatarInput')?.value||profile.avatarId);
     if(profile.awaitingHeir){
@@ -2417,10 +2730,12 @@ function wire(){
     $('nameError').textContent='名前を保存できませんでした：'+String(error?.message||error);
      note('冒険者名の保存に失敗しました：'+String(error?.message||error));
    }finally{
+    releaseProfileSave();
     savingName=false;
     button.disabled=false;
    }
-   if(saved&&firstLesson)showFirstCircleChoice();
+   if(saved&&shouldStartTutorialStory(profile,circles))void resumeTutorialStory();
+   else if(saved&&firstLesson)showFirstCircleChoice();
  });
  $('closeIconGuide').addEventListener('click',()=>closeDungeonDialog($('iconGuideDialog')));
  $('closeSaveError').addEventListener('click',()=>closeDungeonDialog($('saveErrorDialog')));

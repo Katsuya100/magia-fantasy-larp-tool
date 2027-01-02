@@ -13,6 +13,18 @@ export function getPlayerMirrorVariant(enemyId){
  return typeof enemyId==='string'&&Object.hasOwn(PLAYER_MIRROR_ENEMIES,enemyId)?PLAYER_MIRROR_ENEMIES[enemyId]:null;
 }
 
+// Placeholder sprite fallback for story-only NPC combatants when dedicated sprites are absent.
+export const STORY_NPC_SPRITES=Object.freeze({
+ npc_master:Object.freeze({
+  fallbackPlayerId:'PC_WIZARD_M',
+  defeatMotion:'defeat_kneel'
+ })
+});
+
+export function getStoryNpcSprite(charId){
+ return typeof charId==='string'&&Object.hasOwn(STORY_NPC_SPRITES,charId)?STORY_NPC_SPRITES[charId]:null;
+}
+
 export const PLAYER_AVATARS=Object.freeze([
  Object.freeze({id:'PC_WIZARD_M',classKey:'wizard',gender:'m',label:'ウィザード（男）'}),
  Object.freeze({id:'PC_WIZARD_F',classKey:'wizard',gender:'f',label:'ウィザード（女）'}),

@@ -77,7 +77,7 @@ export function createSuccessorProfile(profile,run,circles,newBase){
   slots:(profile.slots||[]).map(id=>lost.has(id)?null:id),
   favoriteCircleId:lost.has(profile.favoriteCircleId)?null:profile.favoriteCircleId,
   circleUpgrades:Object.fromEntries(Object.entries(profile.circleUpgrades||{}).filter(([id])=>!lost.has(id))),
-  run:null,pendingReturn:null,tutorialDone:true,awaitingHeir:true,permadeath:true,
+  run:null,pendingReturn:null,tutorialDone:true,tutorialStoryDone:true,tutorialStory:null,awaitingHeir:true,permadeath:true,
   legacies:[...(profile.legacies||[]),legacy]
  };
 }

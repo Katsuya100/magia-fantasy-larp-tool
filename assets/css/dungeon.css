@@ -936,6 +936,7 @@ dialog[data-ui-closing="true"],dialog[data-ui-closing="true"]::backdrop{transiti
  .panel:not([hidden]):not(#checkpoint){animation:none!important}
  dialog,dialog::backdrop{transition:none!important}
  .startup-mask,.tutorial-overlay,.circle-drawing-discard{animation:none!important}
+ .story-modal,.story-overlay{animation:none!important}
 }
 
 /* One sentence per line within magic-circle details and confirmation dialogs. */
@@ -3503,4 +3504,144 @@ button.creator-congratulations-close{
 @media(max-width:480px){
  .avatar-picker{grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
  .avatar-thumb{width:50px;height:50px}
+}
+
+/* First-launch NPC story: Pattern 1 (background modal) & Pattern 2 (overlay window + finger guide). */
+.story-modal{
+ position:fixed;inset:0;z-index:3100;display:grid;place-items:center;padding:16px;overflow-y:auto;
+}
+.story-modal[hidden]{display:none!important}
+.story-modal:not([hidden]){animation:dungeon-modal-overlay-show .2s linear both}
+.story-modal[hidden][data-ui-exiting="true"]{
+ display:grid!important;pointer-events:none!important;
+ animation:dungeon-modal-overlay-hide .2s linear both
+}
+.story-modal-backdrop{
+ position:fixed;inset:0;z-index:0;
+ background:linear-gradient(180deg,#080b1466 0%,#080b148c 100%),var(--story-bg-image,none),radial-gradient(circle at 50% 24%,#4a3860 0%,#1a1628 52%,#070810 100%);
+ background-size:cover;background-position:center;
+}
+.story-modal[data-scene="atelier"] .story-modal-backdrop{
+ background:linear-gradient(180deg,#120e1b55 0%,#0a09128f 100%),var(--story-bg-image,none),
+  radial-gradient(circle at 30% 22%,#704d2a55 0%,transparent 48%),
+  radial-gradient(circle at 72% 30%,#38629c44 0%,transparent 50%),
+  linear-gradient(180deg,#1d1629 0%,#120f1c 58%,#09080f 100%);
+ background-size:cover;background-position:center;
+}
+.story-modal[data-scene="training_ground"] .story-modal-backdrop{
+ background:linear-gradient(180deg,#140f1d4d 0%,#0a08108f 100%),var(--story-bg-image,none),
+  radial-gradient(circle at 50% 18%,#9c4b2b44 0%,transparent 52%),
+  radial-gradient(circle at 50% 78%,#54386e44 0%,transparent 55%),
+  linear-gradient(180deg,#201726 0%,#17131f 55%,#0b0910 100%);
+ background-size:cover;background-position:center;
+}
+.story-modal-stage{
+ position:relative;z-index:1;width:min(540px,100%);display:flex;flex-direction:column;gap:12px;margin:auto;
+}
+.story-modal-top{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 4px;
+}
+.story-scene-label{
+ padding:4px 12px;border:1px solid #e9c98a66;background:#0d101bcc;color:var(--gold);
+ font-size:12px;letter-spacing:.12em;font-weight:700;border-radius:999px;
+}
+.story-progress{color:var(--soft);font-size:12px;letter-spacing:.08em}
+.story-modal-portrait{
+ display:flex;justify-content:center;align-items:flex-end;min-height:190px;max-height:280px;overflow:hidden;
+ filter:drop-shadow(0 14px 28px #000b);
+}
+.story-placeholder-svg{width:min(210px,54vw);height:auto;display:block}
+.story-portrait-img{height:220px;max-height:260px;max-width:100%;object-fit:contain;display:block;image-rendering:pixelated;image-rendering:crisp-edges}
+.story-modal-box{
+ border:1.5px solid #e9c98a;border-radius:12px;padding:16px 18px 18px;
+ background:linear-gradient(160deg,#1f1b2cf2 0%,#101522f6 100%);
+ box-shadow:0 18px 60px #000d,inset 0 1px 0 #ffe6a844;
+}
+.story-speaker-row{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.story-speaker-name{color:var(--gold);font-size:16px;font-weight:700;letter-spacing:.04em}
+.story-speaker-title{color:var(--soft);font-size:11px;letter-spacing:.1em}
+.story-dialogue-text{
+ margin:0;color:var(--pale);font-size:14.5px;line-height:1.75;white-space:pre-line;min-height:3.5em;
+}
+.story-modal-actions{display:flex;justify-content:flex-end;margin-top:14px}
+.story-next-button{min-width:128px;padding:10px 22px;font-size:14px;font-weight:700}
+
+/* Pattern 2: overlay speech window (live-screen guide or blocking dialogue). */
+#storyOverlayHome{display:contents}
+.story-overlay{
+ position:fixed;left:0;right:0;bottom:0;z-index:3200;padding:12px;
+ display:flex;justify-content:center;align-items:flex-end;
+ pointer-events:none;
+}
+.story-overlay[hidden]{display:none!important}
+.story-overlay:not([hidden]){animation:dungeon-modal-overlay-show .2s linear both}
+.story-overlay[hidden][data-ui-exiting="true"]{
+ display:flex!important;pointer-events:none!important;
+ animation:dungeon-modal-overlay-hide .2s linear both
+}
+.story-overlay[data-mode="dialogue"]{
+ inset:0;pointer-events:auto;
+ background:linear-gradient(180deg,#05060c40 0%,#05060caa 72%,#05060cd8 100%);
+ padding:16px;
+}
+.story-overlay-card{
+ pointer-events:auto;width:min(560px,100%);display:grid;
+ grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:center;
+ border:1.5px solid #e9c98a;border-radius:12px;padding:12px 14px;
+ background:linear-gradient(160deg,#1f1b2cf5 0%,#0f1522f8 100%);
+ box-shadow:0 12px 42px #000d,inset 1px 1px 0 #ffe6a844;
+}
+.story-overlay[data-mode="guide"] .story-overlay-card{
+ grid-template-columns:52px minmax(0,1fr);
+}
+.story-overlay-avatar{
+ width:52px;height:52px;border-radius:50%;overflow:hidden;
+ border:1px solid #e9c98a99;background:#1a2034;display:grid;place-items:center;flex-shrink:0;
+}
+.story-overlay-avatar .story-placeholder-svg{width:50px;height:60px;transform:translateY(6px)}
+.story-overlay-avatar .story-portrait-img{width:100%;height:100%;object-fit:cover;object-position:center 12%;image-rendering:pixelated;image-rendering:crisp-edges}
+.story-overlay-body{min-width:0}
+.story-overlay-body .story-speaker-name{display:block;font-size:13px;margin-bottom:2px}
+.story-overlay-body .story-dialogue-text{font-size:13px;line-height:1.6;min-height:0}
+.story-overlay-actions{display:flex;align-items:center}
+.story-overlay-actions .story-next-button{min-width:92px;padding:8px 14px;font-size:13px}
+.story-overlay-actions .story-next-button[hidden]{display:none!important}
+dialog > .story-overlay{z-index:20}
+
+#dungeonApp[data-story-active="true"]{padding-bottom:118px}
+
+/* Pulsing highlight and bouncing finger pointer for forced tutorial controls. */
+[data-story-target="true"]{
+ position:relative;z-index:5;
+ outline:2px solid #ffe08a!important;outline-offset:3px;
+ box-shadow:0 0 0 4px #ffd46a55,0 0 22px #ffbf47aa!important;
+ animation:story-target-pulse 1.3s ease-in-out infinite;
+}
+[data-story-finger="true"]{overflow:visible!important}
+[data-story-finger="true"]::after{
+ content:"👆";position:absolute;left:50%;top:calc(100% + 4px);
+ font-size:32px;line-height:1;pointer-events:none;z-index:30;
+ transform:translate(-50%,0);
+ filter:drop-shadow(0 3px 6px #000c);
+ animation:story-finger-bounce .85s ease-in-out infinite;
+}
+@keyframes story-target-pulse{
+ 0%,100%{box-shadow:0 0 0 3px #ffd46a44,0 0 14px #ffbf4788}
+ 50%{box-shadow:0 0 0 7px #ffd46a66,0 0 28px #ffcf66cc}
+}
+@keyframes story-finger-bounce{
+ 0%,100%{transform:translate(-50%,0)}
+ 50%{transform:translate(-50%,-10px)}
+}
+@media(prefers-reduced-motion:reduce){
+ [data-story-target="true"],[data-story-finger="true"]::after{animation:none!important}
+}
+@media(max-width:480px){
+ .story-modal-portrait{min-height:150px;max-height:220px}
+ .story-modal-box{padding:14px 14px 16px}
+ .story-overlay-card{grid-template-columns:46px minmax(0,1fr);gap:10px;padding:10px 12px}
+ .story-overlay-avatar{width:46px;height:46px}
+ .story-overlay-avatar .story-placeholder-svg{width:44px;height:52px}
+ .story-overlay-actions{grid-column:1 / -1;justify-content:flex-end}
+ .story-overlay[data-mode="guide"] .story-overlay-card{grid-template-columns:46px minmax(0,1fr)}
 }
