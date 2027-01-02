@@ -60,10 +60,6 @@ try{
  {
   const storyDb=await openStore(env.factory);
   for(let i=1;i<=3;i++){
-   if(i>1){
-    await wait(()=>$('openCircleCreate').disabled===false,'create ready '+i);
-    await $('openCircleCreate').fire('click');
-   }
    await wait(()=>$('circleFirstChoiceDialog').open,'choice dialog '+i);
    await $('circleFirstChoiceSynthesize').fire('click');
    await wait(()=>$('circleSynthesizeDialog').open,'synth dialog '+i);

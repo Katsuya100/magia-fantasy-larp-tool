@@ -676,11 +676,16 @@ function syncStoryUiRestrictions(){
 }
 function showRemainingCirclesGuide(){
  if(!isTutorialStoryActive(profile)||profile.tutorialStory.stage!==STORY_STAGES.CREATE_REMAINING)return;
- storyController?.showGuide(remainingCirclesGuideLine(Math.min(3,circles.length)),{placement:'bottom'});
+ openCircleChoice(true,{tutorialLocked:true});
+ syncStoryUiRestrictions();
+ storyController?.showGuide(remainingCirclesGuideLine(Math.min(3,circles.length)),{
+  host:$('circleFirstChoiceDialog'),
+  placement:'top'
+ });
 }
 function showForcedSynthesizeGuide(){
  if(!isTutorialStoryActive(profile)||profile.tutorialStory.stage!==STORY_STAGES.FORCED_SYNTH)return;
- openCircleChoice(true);
+ openCircleChoice(true,{tutorialLocked:true});
  syncStoryUiRestrictions();
  storyController?.showGuide(STORY_SCRIPTS.guideForcedSynthesizeOpen,{
   host:$('circleFirstChoiceDialog'),
@@ -1799,7 +1804,11 @@ async function analyzeCapturedCircle(circle,inkCount=0){
   if($('cancelAnalyze'))$('cancelAnalyze').hidden=false;
   show('library');
   returnToCameraScroll();
-  if(forcedFirst)await revealOriginal(analyzed,false);else await revealOriginal(analyzed,result.failed);
+  if(forcedFirst){
+   storyController?.showGuide(STORY_SCRIPTS.guideFirstReveal,{placement:'top'});
+   try{await revealOriginal(analyzed,false);}
+   finally{storyController?.clearGuide();}
+  }else await revealOriginal(analyzed,result.failed);
   if(isTutorialStoryActive(profile))queueMicrotask(()=>{void handleTutorialCircleCreated().catch(error=>note('チュートリアル進行に失敗しました：'+String(error?.message||error)));});
  }catch(e){
   if($('cancelAnalyze'))$('cancelAnalyze').hidden=false;
@@ -1929,9 +1938,15 @@ function closeCamera(){
 }
 function returnToCircleChoice(){
  if(profile.run||activeAnalysis)return;
- if(isTutorialStoryActive(profile)&&profile.tutorialStory.stage===STORY_STAGES.FORCED_SYNTH){
-  showForcedSynthesizeGuide();
-  return;
+ if(isTutorialStoryActive(profile)){
+  if(profile.tutorialStory.stage===STORY_STAGES.FORCED_SYNTH){
+   showForcedSynthesizeGuide();
+   return;
+  }
+  if(profile.tutorialStory.stage===STORY_STAGES.CREATE_REMAINING){
+   showRemainingCirclesGuide();
+   return;
+  }
  }
  openCircleChoice(false);
 }
@@ -2445,13 +2460,15 @@ function wireFavoriteHold(){
   void exclusive(()=>toggleFavoriteCircle(id)).catch(error=>note('お気に入りの保存に失敗しました：'+error.message));
  });
 }
-function openCircleChoice(required){
- circleChoiceRequired=Boolean(required);
+function openCircleChoice(required,{tutorialLocked=false}={}){
+ circleChoiceRequired=Boolean(required)||Boolean(tutorialLocked);
+ const hideHeader=Boolean(required)&&!tutorialLocked;
  const dialog=$('circleFirstChoiceDialog');
- dialog.dataset.dungeonFrame=circleChoiceRequired?'fixed':'closable';
- $('circleFirstChoiceHeader').hidden=circleChoiceRequired;
- $('circleFirstChoiceTitle').hidden=!circleChoiceRequired;
- $('closeCircleFirstChoice').hidden=circleChoiceRequired;
+ dialog.dataset.dungeonFrame=hideHeader?'fixed':'closable';
+ $('circleFirstChoiceHeader').hidden=hideHeader;
+ $('circleFirstChoiceTitle').hidden=!hideHeader;
+ $('closeCircleFirstChoice').hidden=hideHeader;
+ $('closeCircleFirstChoice').disabled=Boolean(tutorialLocked);
  $('circleFirstChoiceError').textContent='';
  if(!dialog.open)showDungeonDialog(dialog);
 }
@@ -2470,6 +2487,11 @@ function requestCircleCreation(){
  if(isTutorialStoryActive(profile)){
   if(profile.tutorialStory.stage===STORY_STAGES.FORCED_SYNTH){
    showForcedSynthesizeGuide();
+   return;
+  }
+  if(profile.tutorialStory.stage===STORY_STAGES.CREATE_REMAINING){
+   creationInkCount=0;
+   showRemainingCirclesGuide();
    return;
   }
   storyController?.clearGuide();
@@ -2619,6 +2641,7 @@ function wire(){
   });
  }
  $('closeCircleFirstChoice').addEventListener('click',()=>{
+  if($('closeCircleFirstChoice').disabled||circleChoiceRequired)return;
   creationInkCount=0;
   closeDungeonDialog($('circleFirstChoiceDialog'));
   if(isTutorialStoryActive(profile)&&profile.tutorialStory.stage===STORY_STAGES.CREATE_REMAINING)showRemainingCirclesGuide();

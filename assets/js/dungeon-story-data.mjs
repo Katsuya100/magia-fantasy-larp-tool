@@ -68,13 +68,16 @@ export const STORY_SCRIPTS=Object.freeze({
  }),
  guideForcedSynthesizeConfirm:Object.freeze({
   mode:'overlay',
-  ...line('smile','構築ができたようだな！『決定』して魔法陣を魔導書に刻みなさい。')
+  ...line('smile','構築の準備が整ったようだな。')
+ }),
+ guideFirstReveal:Object.freeze({
+  mode:'overlay',
+  ...line('smile','見事だ！初めての炎の魔法陣を構築できたようだな！では魔法陣を魔導書に刻みなさい。')
  }),
  afterFirstCircle:Object.freeze({
   mode:'overlay',
   cta:'了解した',
   lines:Object.freeze([
-   line('proud','見事だ！初めての魔法陣「🔥flame・⚔️攻撃」が構築できたな。'),
    line('normal','迷宮へ潜るには最低3つの魔法陣が必要だ。あと2つは「描く」「撮る」「自動構築」の3つから好きな方法で構築しなさい。'),
    line('smile','ちなみに手描きや撮影のほうが自動構築より高い威力になりやすい。色々試してみるといいぞ。')
   ])

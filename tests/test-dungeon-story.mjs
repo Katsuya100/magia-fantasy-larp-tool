@@ -40,13 +40,17 @@ assert.match(remainingCirclesGuideLine(2).text,/あと1つ/);
 assert.match(remainingCirclesGuideLine(1).text,/自動構築/);
 assert.match(remainingCirclesGuideLine(1).text,/構築しよう/);
 assert.equal(STORY_SCRIPTS.guideForcedSynthesizeOpen.text,'まずは一番手軽な『自動構築』を行なってみなさい。');
-assert.equal(STORY_SCRIPTS.guideForcedSynthesizeConfirm.text,'構築ができたようだな！『決定』して魔法陣を魔導書に刻みなさい。');
+assert.equal(STORY_SCRIPTS.guideForcedSynthesizeConfirm.text,'構築の準備が整ったようだな。');
+assert.equal(STORY_SCRIPTS.guideFirstReveal.text,'見事だ！初めての炎の魔法陣を構築できたようだな！では魔法陣を魔導書に刻みなさい。');
 assert.equal(STORY_SCENES.atelier.stageLayer,'BG_MAGIC_ACADEMY_TRAINING');
 assert.equal(STORY_SCENES.training_ground.stageLayer,'BG_MAGIC_ACADEMY_TRAINING');
 const dungeonCss=await readFile(new URL('../assets/css/dungeon.css',import.meta.url),'utf8');
 assert.equal(dungeonCss.includes('var(--story-bg-image'),false,'CSS must not use broken relative var(--story-bg-image)');
-assert.match(STORY_SCRIPTS.afterFirstCircle.lines[1].text,/自動構築/);
-assert.match(STORY_SCRIPTS.afterFirstCircle.lines[1].text,/構築しなさい/);
+const storyOverlayZ=Number(dungeonCss.match(/\.story-overlay\{[^}]*z-index:(\d+)/)?.[1]);
+assert.ok(storyOverlayZ>5000,`story-overlay z-index (${storyOverlayZ}) must sit above circle-ritual--reveal (5000)`);
+assert.equal(STORY_SCRIPTS.afterFirstCircle.lines.length,2,'duplicate first line removed from afterFirstCircle');
+assert.match(STORY_SCRIPTS.afterFirstCircle.lines[0].text,/自動構築/);
+assert.match(STORY_SCRIPTS.afterFirstCircle.lines[0].text,/構築しなさい/);
 for(const [name,script] of Object.entries(STORY_SCRIPTS)){
  const texts=script.lines?script.lines.map(l=>l.text):[script.text];
  for(const text of texts){
@@ -231,6 +235,10 @@ async function advanceOverlay($,expectedMax=10){
   assert.equal($('circleFirstChoiceSynthesize').dataset.storyFingerPos,'above','finger points downward above button');
   assert.equal($('circleFirstChoiceDraw').disabled,true,'draw locked during forced synth');
   assert.equal($('circleFirstChoicePhoto').disabled,true,'camera locked during forced synth');
+  assert.equal($('closeCircleFirstChoice').hidden,false,'close button remains visible during tutorial');
+  assert.equal($('closeCircleFirstChoice').disabled,true,'close button disabled (grayed out) during forced synth');
+  await $('closeCircleFirstChoice').fire('click');
+  assert.equal($('circleFirstChoiceDialog').open,true,'clicking disabled close keeps dialog open');
 
   // Step 4: Locked synth dialog -> forced Flame Attack even if analyzer outputs aqua/防御
   env.analyzerState.attribute='aqua';
@@ -262,12 +270,16 @@ async function advanceOverlay($,expectedMax=10){
   assert.equal($('storyOverlay').parentNode,$('storyOverlayHome'),'overlay returns to home after confirm');
   await advanceOverlay($);
 
-  // Step 5a: Circle #2 via Draw -> Master Draw explanation FIRST, THEN traditional lesson dialog
-  await wait(()=>$('openCircleCreate').disabled===false,'create button ready');
+  // Step 5a: Circle #2 via Draw -> opens choice dialog directly (no grimoire detour)
+  await wait(()=>$('circleFirstChoiceDialog').open,'choice dialog opens directly for circle 2');
   assert.equal($('storyOverlay').dataset.mode,'guide');
+  assert.equal($('storyOverlay').dataset.placement,'top','remaining guide docks at top of choice dialog');
+  assert.equal($('storyOverlay').parentNode,$('circleFirstChoiceDialog'));
   assert.match($('storyOverlayText').textContent,/あと2つ/);
-  await $('openCircleCreate').fire('click');
-  assert.equal($('circleFirstChoiceDialog').open,true);
+  assert.equal($('closeCircleFirstChoice').hidden,false,'close button visible during CREATE_REMAINING');
+  assert.equal($('closeCircleFirstChoice').disabled,true,'close button disabled during CREATE_REMAINING');
+  await $('closeCircleFirstChoice').fire('click');
+  assert.equal($('circleFirstChoiceDialog').open,true,'disabled close button cannot close tutorial choice dialog');
   assert.equal($('circleFirstChoiceDraw').disabled,false,'draw unlocked for circle 2');
   assert.equal($('circleFirstChoicePhoto').disabled,false,'photo unlocked for circle 2');
   env.analyzerState.attribute='bolt';
@@ -296,9 +308,11 @@ async function advanceOverlay($,expectedMax=10){
   await advanceOverlay($);
   assert.match($('storyOverlayText').textContent,/あと1つ/);
 
-  // Step 5b: Circle #3 via Camera -> Master Photo explanation FIRST, THEN traditional 5-page tutorial
-  await $('openCircleCreate').fire('click');
-  assert.equal($('circleFirstChoiceDialog').open,true);
+  // Step 5b: Circle #3 via Camera -> opens choice dialog directly (no grimoire detour)
+  await wait(()=>$('circleFirstChoiceDialog').open,'choice dialog opens directly for circle 3');
+  assert.equal($('storyOverlay').parentNode,$('circleFirstChoiceDialog'));
+  assert.equal($('storyOverlay').dataset.placement,'top');
+  assert.equal($('closeCircleFirstChoice').disabled,true,'close button stays disabled for circle 3');
   env.analyzerState.attribute='aqua';
   env.analyzerState.role='回復';
   env.analyzerState.power='500';
@@ -387,13 +401,7 @@ async function advanceOverlay($,expectedMax=10){
 
   const db=await openStore(env.factory);
   for(let i=1;i<=3;i++){
-   if(i===1){
-    await wait(()=>$('circleFirstChoiceDialog').open,'forced choice dialog');
-   }else{
-    await wait(()=>$('openCircleCreate').disabled===false,'create button ready '+i);
-    await $('openCircleCreate').fire('click');
-    await wait(()=>$('circleFirstChoiceDialog').open,'choice dialog '+i);
-   }
+   await wait(()=>$('circleFirstChoiceDialog').open,'choice dialog '+i);
    await $('circleFirstChoiceSynthesize').fire('click');
    await wait(()=>$('circleSynthesizeDialog').open,'synth dialog '+i);
    if(i===1)assert.equal($('circleSynthesizeShuffle').disabled,true);
@@ -421,6 +429,7 @@ async function advanceOverlay($,expectedMax=10){
   // After story finishes, open Draw & Camera for the FIRST time: ONLY traditional dialogs appear!
   await doc.click({disabled:false,dataset:{view:'library'},closest(){return this;}});
   await $('openCircleCreate').fire('click');
+  assert.equal($('closeCircleFirstChoice').disabled,false,'close button re-enabled after tutorial');
   await $('circleFirstChoiceDraw').fire('click');
   assert.equal($('storyOverlay').hidden,true,'Master never speaks on post-story first Draw');
   assert.equal($('storyModal').hidden,true,'Master modal never opens after story');

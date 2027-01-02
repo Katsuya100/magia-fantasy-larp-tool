@@ -3577,7 +3577,7 @@ button.creator-congratulations-close{
 /* Pattern 2: overlay speech window (live-screen guide or blocking dialogue). */
 #storyOverlayHome{display:contents}
 .story-overlay{
- position:fixed;left:0;right:0;bottom:0;z-index:3200;padding:12px;
+ position:fixed;left:0;right:0;bottom:0;z-index:5200;padding:12px;
  display:flex;justify-content:center;align-items:flex-end;
  pointer-events:none;
 }
@@ -3621,6 +3621,7 @@ button.creator-congratulations-close{
 .story-overlay-actions{display:flex;align-items:center}
 .story-overlay-actions .story-next-button{min-width:92px;padding:8px 14px;font-size:13px}
 .story-overlay-actions .story-next-button[hidden]{display:none!important}
+#closeCircleFirstChoice:disabled{opacity:.35;filter:grayscale(1);cursor:not-allowed;pointer-events:none}
 dialog > .story-overlay{z-index:20}
 #circleSynthesizeDialog[data-story-guide-top="true"] .circle-synthesize-shell{padding-top:max(118px,calc(env(safe-area-inset-top) + 106px))}
 #circleSynthesizeDialog[data-story-guide-top="true"] .circle-synthesize-preview-art{width:min(100%,calc(100dvh - 330px),420px)}
