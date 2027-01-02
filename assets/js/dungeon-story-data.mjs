@@ -36,12 +36,14 @@ export const STORY_SCENES=Object.freeze({
  atelier:Object.freeze({
   id:'atelier',
   label:'魔導工房',
-  bgImage:'assets/hd2d/backgrounds/BG_MAGIC_ACADEMY_TRAINING.webp'
+  bgImage:'assets/hd2d/backgrounds/BG_MAGIC_ACADEMY_TRAINING.webp',
+  stageLayer:'BG_MAGIC_ACADEMY_TRAINING'
  }),
  training_ground:Object.freeze({
   id:'training_ground',
   label:'迷宮の門前・試練場',
-  bgImage:'assets/hd2d/backgrounds/BG_MAGIC_ACADEMY_TRAINING.webp'
+  bgImage:'assets/hd2d/backgrounds/BG_MAGIC_ACADEMY_TRAINING.webp',
+  stageLayer:'BG_MAGIC_ACADEMY_TRAINING'
  })
 });
 
@@ -62,11 +64,11 @@ export const STORY_SCRIPTS=Object.freeze({
  }),
  guideForcedSynthesizeOpen:Object.freeze({
   mode:'overlay',
-  ...line('normal','まずは一番手軽な『✨魔法陣を自動構築する』を押してみなさい。指の示すボタンだぞ。')
+  ...line('normal','まずは一番手軽な『自動構築』を行なってみなさい。')
  }),
  guideForcedSynthesizeConfirm:Object.freeze({
   mode:'overlay',
-  ...line('smile','おお、炎の攻撃魔法陣が組み上がったな！『決定』を押して、最初の魔法陣を魔導書に刻みなさい。')
+  ...line('smile','構築ができたようだな！『決定』して魔法陣を魔導書に刻みなさい。')
  }),
  afterFirstCircle:Object.freeze({
   mode:'overlay',

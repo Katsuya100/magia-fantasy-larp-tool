@@ -5,10 +5,11 @@ import {openStore,getProfile,allCircles,saveProfile} from '../assets/js/dungeon-
 import * as G from '../assets/js/dungeon-core.mjs';
 import {configure} from '../assets/js/dungeon-tuning.mjs';
 import {
- STORY_STAGES,STORY_NPCS,STORY_SCRIPTS,
+ STORY_STAGES,STORY_NPCS,STORY_SCENES,STORY_SCRIPTS,
  createInitialStoryState,isTutorialStoryActive,shouldStartTutorialStory,
  formatStoryText,remainingCirclesGuideLine,createMasterBattleUnit
 } from '../assets/js/dungeon-story-data.mjs';
+import {initStoryController} from '../assets/js/dungeon-story.mjs';
 import {createForcedSynthesisRecipe} from '../assets/js/dungeon-circle-synthesize.mjs';
 import {createHd2dAnimator} from '../assets/js/dungeon-hd2d-animator.mjs';
 import {getStoryNpcSprite} from '../assets/js/dungeon-hd2d-config.mjs';
@@ -38,7 +39,12 @@ assert.match(remainingCirclesGuideLine(1).text,/あと2つ/);
 assert.match(remainingCirclesGuideLine(2).text,/あと1つ/);
 assert.match(remainingCirclesGuideLine(1).text,/自動構築/);
 assert.match(remainingCirclesGuideLine(1).text,/構築しよう/);
-assert.match(STORY_SCRIPTS.guideForcedSynthesizeOpen.text,/魔法陣を自動構築する/);
+assert.equal(STORY_SCRIPTS.guideForcedSynthesizeOpen.text,'まずは一番手軽な『自動構築』を行なってみなさい。');
+assert.equal(STORY_SCRIPTS.guideForcedSynthesizeConfirm.text,'構築ができたようだな！『決定』して魔法陣を魔導書に刻みなさい。');
+assert.equal(STORY_SCENES.atelier.stageLayer,'BG_MAGIC_ACADEMY_TRAINING');
+assert.equal(STORY_SCENES.training_ground.stageLayer,'BG_MAGIC_ACADEMY_TRAINING');
+const dungeonCss=await readFile(new URL('../assets/css/dungeon.css',import.meta.url),'utf8');
+assert.equal(dungeonCss.includes('var(--story-bg-image'),false,'CSS must not use broken relative var(--story-bg-image)');
 assert.match(STORY_SCRIPTS.afterFirstCircle.lines[1].text,/自動構築/);
 assert.match(STORY_SCRIPTS.afterFirstCircle.lines[1].text,/構築しなさい/);
 for(const [name,script] of Object.entries(STORY_SCRIPTS)){
@@ -114,6 +120,62 @@ const npcAtk=anim.triggerAttack('enemy',()=>0);
 assert.ok(['attack','attack2'].includes(npcAtk),'npc_master uses fallback player attacks');
 assert.equal(anim.triggerDefeat('enemy'),'defeat_kneel','npc_master kneels instead of missing enemy defeat sprite');
 
+// --- 3b. Unit tests: HD-2D stage sync, continuous animation across lines, tap-to-advance/dismiss ---
+{
+ const env=fakeDungeonBrowser(),doc=env.document,$=id=>doc.getElementById(id);
+ const calls={setLayer:[],setHero:[],setEnemy:[],setEnemyDefeated:[],setActive:[],preloadBattle:[]};
+ const mockStage={
+  setLayer:v=>calls.setLayer.push(v),
+  setHero:v=>calls.setHero.push(v),
+  setEnemy:v=>calls.setEnemy.push(v),
+  setEnemyDefeated:v=>calls.setEnemyDefeated.push(v),
+  setActive:v=>calls.setActive.push(v),
+  preloadBattle:(...a)=>calls.preloadBattle.push(a)
+ };
+ const ctrl=initStoryController(doc,{
+  getProfile:()=>({name:'テスト',avatarId:'PC_CLERIC_F'}),
+  getHeroId:()=>'PC_CLERIC_F',
+  createStage:()=>mockStage
+ });
+ const modalPromise=ctrl.playModal(STORY_SCRIPTS.opening);
+ assert.equal($('storyModalBgImg').src,'assets/hd2d/backgrounds/BG_MAGIC_ACADEMY_TRAINING.webp');
+ assert.equal($('storyModalBackdropImg').src,'assets/hd2d/backgrounds/BG_MAGIC_ACADEMY_TRAINING.webp');
+ assert.deepEqual(calls.setLayer,['BG_MAGIC_ACADEMY_TRAINING']);
+ assert.deepEqual(calls.setHero,['PC_CLERIC_F']);
+ assert.deepEqual(calls.setEnemy,['npc_master']);
+ assert.deepEqual(calls.setEnemyDefeated,[false]);
+ assert.deepEqual(calls.setActive,[true]);
+ for(let i=1;i<STORY_SCRIPTS.opening.lines.length;i++){
+  await $('storyModalBox').fire('click');
+ }
+ assert.equal(calls.setHero.length,1,'advancing lines in same scene does not reset hero animation');
+ assert.equal(calls.setEnemy.length,1,'advancing lines in same scene does not reset enemy animation');
+ await $('storyModalBox').fire('click');
+ await modalPromise;
+ assert.deepEqual(calls.setActive,[true,false],'closing modal stops HD-2D stage loop');
+
+ const overlayPromise=ctrl.playOverlay(STORY_SCRIPTS.afterFirstCircle);
+ for(let i=0;i<STORY_SCRIPTS.afterFirstCircle.lines.length;i++){
+  await $('storyOverlayCard').fire('click');
+ }
+ await overlayPromise;
+ assert.equal($('storyOverlay').hidden,true,'tapping overlay card advances and closes dialogue');
+
+ const host=$('circleSynthesizeDialog');
+ ctrl.showGuide(STORY_SCRIPTS.guideForcedSynthesizeConfirm,{host,targetId:'circleSynthesizeConfirm',finger:true,fingerPos:'above',placement:'top'});
+ assert.equal($('storyOverlay').hidden,false);
+ assert.equal($('storyOverlay').dataset.placement,'top');
+ assert.equal(host.dataset.storyGuideTop,'true');
+ assert.equal($('circleSynthesizeConfirm').dataset.storyFingerPos,'above');
+ await $('storyOverlayCard').fire('click');
+ assert.equal($('storyOverlay').hidden,true,'tapping guide card dismisses speech window');
+ assert.equal(host.dataset.storyGuideTop,undefined,'dismissing guide card clears top offset on host dialog');
+ assert.equal($('circleSynthesizeConfirm').dataset.storyTarget,'true','target highlight stays active after dismissing guide card');
+ assert.equal($('circleSynthesizeConfirm').dataset.storyFinger,'true','finger stays active after dismissing guide card');
+ ctrl.reset();
+ env.restore();
+}
+
 // --- 4. Helper for driving UI tests ---
 const wait=async(check,msg)=>{
  const end=Date.now()+9000;
@@ -154,14 +216,19 @@ async function advanceOverlay($,expectedMax=10){
   // Step 1-2: Opening modal (Pattern 1)
   await wait(()=>!$('storyModal').hidden,'opening modal opens');
   assert.equal($('storyModal').dataset.scene,'atelier');
+  assert.equal($('storyModalBgImg').src,'assets/hd2d/backgrounds/BG_MAGIC_ACADEMY_TRAINING.webp');
+  assert.equal($('storyModalBackdropImg').src,'assets/hd2d/backgrounds/BG_MAGIC_ACADEMY_TRAINING.webp');
   assert.match($('storyModalText').textContent,/見習い/);
   await advanceModal($);
 
   // Step 3: Forced auto-synthesis guide inside #circleFirstChoiceDialog (Pattern 2 + finger)
   await wait(()=>$('library').hidden===false&&$('circleFirstChoiceDialog').open&&!$('storyOverlay').hidden,'grimoire, choice dialog & forced guide visible');
   assert.equal($('storyOverlay').dataset.mode,'guide');
+  assert.equal($('storyOverlay').dataset.placement,'top','choice dialog guide docks at top');
+  assert.equal($('circleFirstChoiceDialog').dataset.storyGuideTop,'true');
   assert.equal($('storyOverlay').parentNode,$('circleFirstChoiceDialog'),'forced guide mounts inside choice dialog');
   assert.equal($('circleFirstChoiceSynthesize').dataset.storyFinger,'true','finger points at auto-construct button');
+  assert.equal($('circleFirstChoiceSynthesize').dataset.storyFingerPos,'above','finger points downward above button');
   assert.equal($('circleFirstChoiceDraw').disabled,true,'draw locked during forced synth');
   assert.equal($('circleFirstChoicePhoto').disabled,true,'camera locked during forced synth');
 
@@ -175,7 +242,14 @@ async function advanceOverlay($,expectedMax=10){
   assert.equal($('circleSynthesizeClose').disabled,true,'close disabled in forced synth');
   assert.equal($('circleSynthesizeShuffle').disabled,true,'shuffle disabled in forced synth');
   assert.equal($('storyOverlay').parentNode,$('circleSynthesizeDialog'),'overlay mounts inside native dialog Top Layer');
+  assert.equal($('storyOverlay').dataset.placement,'top','synth guide docks at top away from confirm button');
+  assert.equal($('circleSynthesizeDialog').dataset.storyGuideTop,'true');
   assert.equal($('circleSynthesizeConfirm').dataset.storyFinger,'true','finger points at confirm');
+  assert.equal($('circleSynthesizeConfirm').dataset.storyFingerPos,'above','finger points downward above confirm');
+  await $('storyOverlayCard').fire('click');
+  assert.equal($('storyOverlay').hidden,true,'tapping guide card dismisses speech window');
+  assert.equal($('circleSynthesizeConfirm').dataset.storyTarget,'true','confirm stays highlighted after dismissing guide');
+  assert.equal($('circleSynthesizeConfirm').dataset.storyFinger,'true','confirm finger stays active after dismissing guide');
   await $('circleSynthesizeConfirm').fire('click');
 
   const db=await openStore(env.factory);
