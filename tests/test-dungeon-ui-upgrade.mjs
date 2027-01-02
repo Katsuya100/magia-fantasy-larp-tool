@@ -61,7 +61,7 @@ try{
  const css=await readFile(new URL('../assets/css/dungeon.css',import.meta.url),'utf8');
  assert.match(css,/\.magic-details-stats\{display:grid;grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,'attribute/role and MP/power share two-column rows');
  assert.deepEqual([...$('magicDetailsStats').innerHTML.matchAll(/<dt[^>]*>([^<]*)<\/dt>/g)].map(match=>match[1]),
-  ['属性','種別','MP','威力','強化','効果の詳細','追加効果名','追加効果の詳細','持続時間','作成方法'],
+  ['属性','種別','MP','威力','強化','効果の詳細','追加効果名','追加効果の詳細','持続時間','構築方法'],
   'visible effect labels follow the requested layout without losing status or source fields');
  assert.equal(($('magicDetailsStats').innerHTML.match(/class="magic-details-stat">/g)||[]).length,4,'two paired rows contain four half-width stats');
  assert.match($('magicDetailsStats').innerHTML,/<div class="magic-details-stat magic-details-stat--full"><dt>追加効果の詳細<\/dt>/,'status description spans both columns');

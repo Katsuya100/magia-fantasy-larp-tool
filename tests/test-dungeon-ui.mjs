@@ -80,6 +80,10 @@ try{
  await $('circleDrawingClose').fire('click');
  assert.equal($('circleDrawingDialog').open,false,'an untouched drawing closes without a discard warning');
  assert.equal($('circleDrawingFingerGuide').hidden,true,'closing handwriting cancels animation without any ink');
+ assert.equal($('circleFirstChoiceDialog').open,true,'closing handwriting returns to the creation choice dialog');
+ assert.equal($('circleFirstChoiceDialog').dataset.dungeonFrame,'closable','returned choice dialog is closable');
+ await $('closeCircleFirstChoice').fire('click');
+ assert.equal($('circleFirstChoiceDialog').open,false);
  await $('openCircleCreate').fire('click');
  assert.equal($('circleFirstChoiceDialog').open,true,'grimoire button opens the creation choice dialog');
  assert.equal($('circleFirstChoiceDialog').dataset.dungeonFrame,'closable','re-opening choice is closable');
@@ -87,6 +91,8 @@ try{
  assert.equal($('circleDrawingDialog').open,true);
  assert.equal($('circleDrawingFingerGuide').hidden,true,'re-entering handwriting never repeats the once-only hint');
  await $('circleDrawingClose').fire('click');
+ assert.equal($('circleFirstChoiceDialog').open,true,'closing handwriting returns to the choice dialog again');
+ await $('closeCircleFirstChoice').fire('click');
  const initialProfile=await getProfile(await openStore(env.factory));
  const initialVitals=makeUnit(initialProfile.base,initialProfile.level);
  assert.match($('playerStats').innerHTML,new RegExp('<small>HP</small><strong>'+initialVitals.stats.hp+'</strong>'),'profile retains maximum HP');
@@ -204,6 +210,8 @@ try{
  assert.equal($('circleCameraDialog').open,false,'close dismisses the overlay');
  assert.equal($('cameraCapture').disabled,true);
  assert.equal(env.closed,7,'close releases the camera stream');
+ assert.equal($('circleFirstChoiceDialog').open,true,'closing camera returns to the creation choice dialog');
+ await $('closeCircleFirstChoice').fire('click');
  const captureCanvas=$('cameraCanvas');
  assert.equal(captureCanvas.width,720,'captured JPEG width matches square crop');
  assert.equal(captureCanvas.height,720,'captured JPEG height matches square crop');
@@ -234,7 +242,7 @@ try{
  assert.doesNotMatch(libraryStructureMarkup,/魔法陣の描き方・登録規則|class="regulations"/);
  assert.doesNotMatch(libraryStructureMarkup,/useMagicInk|magicInkBalance/,'old selector is absent from grimoire');
 
- assert.match(libraryStructureMarkup,/id="openCircleCreate"[^>]*>魔法陣を作成する<\/button>/);
+ assert.match(libraryStructureMarkup,/id="openCircleCreate"[^>]*>魔法陣を構築する<\/button>/);
  assert.doesNotMatch(libraryStructureMarkup,/id="openCircleDrawing"|id="openCircleCamera"|id="openCircleSynthesize"/);
  assert.doesNotMatch(libraryStructureMarkup,/id="cameraPane"|id="tutorialReplay"/);
  assert.match(page,/id="cameraStop"[^>]*>閉じる<\/button>\s*<button[^>]*id="cameraCapture"[^>]*>撮影📷<\/button>/);
@@ -243,7 +251,7 @@ try{
  assert.match(page,/id="circleCameraPowerTips"[^>]*>強い魔法のコツ<\/button>/);
  const tipsMarkup=page.split('id="circlePowerTipsDialog"')[1].split('</dialog>')[0];
  assert.match(tipsMarkup,/<strong>魔法陣を描く・カメラで撮る<\/strong>/,'strength page recommends drawing or camera capture');
- assert.match(tipsMarkup,/自動合成より<strong>強い魔法<\/strong>/);
+ assert.match(tipsMarkup,/自動構築より<strong>強い魔法<\/strong>/);
  for(const expected of ['トゲトゲ','⚔️攻撃','カクカク','🛡️防御','マルマル','✚回復','閉じていない線','🕸️弱体']){
   assert.ok(tipsMarkup.includes(expected),'role tip: '+expected);
  }

@@ -200,7 +200,7 @@ assert.match(page,/<div id="battleInfo" class="battle-info" role="group" aria-la
 assert.match(page,/<div id="checkpointLedger" class="battle-info" role="group" aria-label="帰還の祭壇の経験値・戦利品"/,'sanctuary reuses the same reward card class');
 const rewardSource=await read('assets/js/dungeon-app.mjs');
 assert.match(page,/id="magicInkDialog"/,'ink selection has a dedicated dialog');
-assert.match(page,/魔導墨を使うと威力の高い魔法陣を作成できます。/,'dialog explains bonus');
+assert.match(page,/魔導墨を使うと威力の高い魔法陣を構築できます。/,'dialog explains bonus');
 assert.doesNotMatch(page,/id="useMagicInk"|id="magicInkBalance"|魔導のインク/,'old grimoire checkbox and copy removed');
 
 assert.match(rewardSource,/\$\('magicInkStock'\)\.textContent='所持：'\+profile\.magicInk\+'個'/,'stock shown only in dialog');
@@ -309,7 +309,7 @@ const picker=await read('assets/js/dungeon-preparation-ui.mjs');
 const sharedModuleVersion=app.match(/from '\.\/dungeon-core\.mjs\?v=(\d{8}\.\d+)'/)?.[1];
 assert.ok(sharedModuleVersion,'gameplay has one stable shared core version');
 for(const specifier of app.matchAll(/from ['"]\.\/([^'"]+\.mjs)(\?[^'"]*)?['"]/g)){
- const expected=specifier[1]==='dungeon-tuning.mjs'?undefined:'?v='+(['dungeon-preparation-ui.mjs','dungeon-cloud-sync.mjs','dungeon-battle-cards.mjs','dungeon-battle-input.mjs','dungeon-combat-fx.mjs','dungeon-combat-fx-echo.mjs','dungeon-alchemy.mjs','dungeon-return-fx.mjs','dungeon-status-ui.mjs','dungeon-hd2d-config.mjs','dungeon-hd2d-animator.mjs','dungeon-hd2d-renderer.mjs'].includes(specifier[1])?currentRelease:sharedModuleVersion);
+ const expected=specifier[1]==='dungeon-tuning.mjs'?undefined:'?v='+(['dungeon-preparation-ui.mjs','dungeon-cloud-sync.mjs','dungeon-battle-cards.mjs','dungeon-battle-input.mjs','dungeon-combat-fx.mjs','dungeon-combat-fx-echo.mjs','dungeon-alchemy.mjs','dungeon-return-fx.mjs','dungeon-status-ui.mjs','dungeon-circle-draw.mjs','dungeon-circle-synthesize.mjs','dungeon-hd2d-config.mjs','dungeon-hd2d-animator.mjs','dungeon-hd2d-renderer.mjs'].includes(specifier[1])?currentRelease:sharedModuleVersion);
  assert.equal(specifier[2],expected,'OAuth module cache bust must preserve shared gameplay module identity: '+specifier[1]);
 }
 assert.match(core,/from '\.\/dungeon-tuning\.mjs'/);

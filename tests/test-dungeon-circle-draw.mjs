@@ -362,8 +362,9 @@ try{
  get('circleDrawingParchment').naturalWidth=256;
  get('circleDrawingParchment').decode=async()=>{};
  const entered=[],practiced=[];
+ let closed=0;
   const editor=initCircleDrawing(doc,{onSave:async image=>saved.push(image),
-   onStageEnter:mode=>entered.push(mode),onPractice:mode=>practiced.push(mode)});
+   onStageEnter:mode=>entered.push(mode),onPractice:mode=>practiced.push(mode),onClose:()=>closed++});
  let blocked=0;
  const nativeGesture={preventDefault(){blocked++;}};
  get('circleDrawingDialog').dispatch('selectstart',nativeGesture);
@@ -390,6 +391,7 @@ try{
  assert.equal(get('circleDrawingConfirm').disabled,true,'confirm remains inactive without ink');
  get('circleDrawingClose').dispatch('click');
  assert.equal(dialog.open,false,'empty draft closes directly');
+ assert.equal(closed,1,'empty close notifies parent to return to choice');
  editor.open();
  get('circleDrawingRedo').dispatch('click');
  get('circleDrawingClose').focus();
@@ -398,10 +400,12 @@ try{
  assert.equal(get('circleDrawingShell').inert,true);
  get('circleDrawingDiscardKeep').dispatch('click');
  assert.equal(get('circleDrawingDiscard').hidden,true);
+ assert.equal(closed,1,'canceling discard keeps drawing open without firing onClose');
  assert.equal(doc.activeElement,get('circleDrawingClose'));
  get('circleDrawingClose').dispatch('click');
  get('circleDrawingDiscardConfirm').dispatch('click');
  assert.equal(dialog.open,false);
+ assert.equal(closed,2,'confirming discard notifies parent to return to choice');
  assert.equal(doc.activeElement,get('priorFocus'));
  editor.open();
  const pad=get('circleDrawingPad');
@@ -442,6 +446,7 @@ try{
  assert.equal(get('circleDrawingStage').textContent,'紋を書く','reverse transform keeps sigil until complete');
  frames.shift()(0);frames.shift()(160);frames.shift()(320);
  assert.equal(get('circleDrawingStage').textContent,'呪文を1文字ずつ書く');
+ assert.equal(closed,2,'stepping back from sigil to spell does not fire onClose');
  delete globalThis.window.requestAnimationFrame;
  get('circleDrawingConfirm').dispatch('click');
  assert.equal(get('circleDrawingStage').textContent,'紋を書く');
@@ -457,6 +462,7 @@ try{
  assert.equal(dialog.open,false);
  assert.equal(saved.length,1);
  assert.equal(saved[0].type,'image/jpeg');
+ assert.equal(closed,2,'saving drawn circle does not fire onClose');
  editor.resume();
  assert.equal(get('circleDrawingStage').textContent,'紋を書く','analysis cancellation retains the sigil screen');
  get('circleDrawingConfirm').dispatch('click');
